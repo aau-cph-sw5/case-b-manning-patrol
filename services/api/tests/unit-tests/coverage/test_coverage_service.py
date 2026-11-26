@@ -13,7 +13,9 @@ from src.db.models import Event, PatrolArea, Station
 from src.domain.coverage import CoverageStatus, StationCoverageReport
 from src.domain.event import EventType
 from src.domain.patrol_area import AreaKind
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
+from src.services.shared.shift_schedule import ShiftSchedule
 from src.services.station_coverage.coverage_service import CoverageService
 from src.services.station_coverage.coverage_window import (
     MIN_QUALIFYING_DURATIONS,
@@ -59,7 +61,7 @@ def service() -> CoverageService:
         time_until_next_needed_patrol=WINDOW,
         min_qualifying_durations=MIN_QUALIFYING_DURATIONS,
     )
-    return CoverageService(IntervalBuilder(), rule)
+    return CoverageService(IntervalBuilder(), rule, EventLog(ShiftSchedule.from_file()))
 
 
 def area(beacon_id: UUID, station_id: str | None, area_id: str, kind: AreaKind):

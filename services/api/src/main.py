@@ -21,6 +21,7 @@ from src.services.event_store.event_producer import (
     EventValidationError,
     TargetEventNotFoundError,
 )
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
 from src.services.shared.shift_schedule import ShiftSchedule
 from src.services.station_coverage.at_risk_tracker import AtRiskTracker
@@ -110,7 +111,8 @@ async def lifespan(app: FastAPI):
     sse_broadcaster = SseCoverageBroadcaster()
     overdue_tracker = OverdueTracker()
     at_risk_tracker = AtRiskTracker()
-    service = CoverageService(builder, rule)
+    event_log = EventLog(shift_schedule)
+    service = CoverageService(builder, rule, event_log)
     coverage_updater = CoverageUpdater(
         service=service,
         overdue_tracker=overdue_tracker,
@@ -122,7 +124,7 @@ async def lifespan(app: FastAPI):
     )
     train_manning_broadcaster = SseTrainManningBroadcaster()
     train_manning_updater = TrainManningUpdater(
-        service=TrainManningService(builder, TrainManningEvaluator()),
+        service=TrainManningService(builder, TrainManningEvaluator(), event_log),
         publisher=train_manning_broadcaster,
         deps=TrainManningDeps(
             session_factory=lambda: AsyncSession(engine),

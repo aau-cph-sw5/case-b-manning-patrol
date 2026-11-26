@@ -20,6 +20,7 @@ from src.api.v2.routers import connection, dashboard_stream, trains_stream
 from src.db.repository.station import get_station_lines, get_stations
 from src.db.repository.train import get_train_lines, get_trains
 from src.main import app
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
 from src.services.shared.shift_schedule import ShiftSchedule
 from src.services.station_coverage.at_risk_tracker import AtRiskTracker
@@ -133,6 +134,7 @@ async def override_db_session(db_engine: AsyncEngine) -> AsyncGenerator[None]:
                 time_until_next_needed_patrol=TIME_UNTIL_NEXT_NEEDED_PATROL,
                 min_qualifying_durations=MIN_QUALIFYING_DURATIONS,
             ),
+            EventLog(shift_schedule),
         ),
         overdue_tracker=OverdueTracker(),
         at_risk_tracker=AtRiskTracker(),
@@ -143,7 +145,9 @@ async def override_db_session(db_engine: AsyncEngine) -> AsyncGenerator[None]:
     )
     train_manning_broadcaster = SseTrainManningBroadcaster()
     train_manning_updater = TrainManningUpdater(
-        service=TrainManningService(IntervalBuilder(), TrainManningEvaluator()),
+        service=TrainManningService(
+            IntervalBuilder(), TrainManningEvaluator(), EventLog(shift_schedule)
+        ),
         publisher=train_manning_broadcaster,
         deps=TrainManningDeps(
             session_factory=lambda: AsyncSession(engine),

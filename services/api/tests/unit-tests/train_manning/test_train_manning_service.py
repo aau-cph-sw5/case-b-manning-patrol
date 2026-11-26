@@ -12,7 +12,9 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from src.db.models import Event, Line, Train, TrainLine
 from src.domain.event import EventType
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
+from src.services.shared.shift_schedule import ShiftSchedule
 from src.services.train_manning.train_manning_evaluator import TrainManningEvaluator
 from src.services.train_manning.train_manning_service import TrainManningService
 
@@ -44,7 +46,11 @@ async def session() -> AsyncGenerator[AsyncSession]:
 
 
 def make_service() -> TrainManningService:
-    return TrainManningService(IntervalBuilder(), TrainManningEvaluator())
+    return TrainManningService(
+        IntervalBuilder(),
+        TrainManningEvaluator(),
+        EventLog(ShiftSchedule.from_file()),
+    )
 
 
 async def add_event(

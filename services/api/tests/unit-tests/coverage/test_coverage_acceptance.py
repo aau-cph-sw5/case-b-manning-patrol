@@ -17,7 +17,9 @@ from src.domain.coverage import (
 )
 from src.domain.patrol_area import AreaKind
 from src.scripts.seed import FIXTURE, load_events
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
+from src.services.shared.shift_schedule import ShiftSchedule
 from src.services.station_coverage.coverage_service import CoverageService
 from src.services.station_coverage.coverage_window import (
     MIN_QUALIFYING_DURATIONS,
@@ -84,7 +86,7 @@ def service() -> CoverageService:
         time_until_next_needed_patrol=TIME_UNTIL_NEXT_NEEDED_PATROL,
         min_qualifying_durations=MIN_QUALIFYING_DURATIONS,
     )
-    return CoverageService(IntervalBuilder(), rule)
+    return CoverageService(IntervalBuilder(), rule, EventLog(ShiftSchedule.from_file()))
 
 
 async def compute(

@@ -18,6 +18,7 @@ from src.domain.coverage import OverdueEpisode
 from src.domain.event import EventType
 from src.domain.patrol_area import AreaKind
 from src.services.compliance.reconstruction import ComplianceReconstructor
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
 from src.services.shared.shift_schedule import ShiftSchedule
 from src.services.station_coverage.coverage_service import CoverageService
@@ -33,6 +34,12 @@ DAY = date(2026, 11, 3)
 SHIFT_START = datetime(2026, 11, 2, 23, 0, tzinfo=UTC)
 SHIFT_END = datetime(2026, 11, 3, 5, 0, tzinfo=UTC)
 AFTER_SHIFT = datetime(2026, 11, 10, 12, 0, tzinfo=UTC)
+
+SHIFT_SCHEDULE = ShiftSchedule(
+    start=time(0, 0),
+    end=time(6, 0),
+    timezone=ZoneInfo("Europe/Copenhagen"),
+)
 
 STEWARD = UUID("660e8400-e29b-41d4-a716-446655440001")
 STATION = "STN-A"
@@ -71,13 +78,14 @@ async def session() -> AsyncGenerator[AsyncSession]:
 
 def make_services() -> tuple[CoverageService, TrainManningService]:
     builder = IntervalBuilder()
+    event_log = EventLog(SHIFT_SCHEDULE)
     rule = CoverageWindow(
         time_until_next_needed_patrol=TIME_UNTIL_NEXT_NEEDED_PATROL,
         min_qualifying_durations=MIN_QUALIFYING_DURATIONS,
     )
     return (
-        CoverageService(builder, rule),
-        TrainManningService(builder, TrainManningEvaluator()),
+        CoverageService(builder, rule, event_log),
+        TrainManningService(builder, TrainManningEvaluator(), event_log),
     )
 
 
@@ -87,11 +95,7 @@ def reconstructor() -> ComplianceReconstructor:
     return ComplianceReconstructor(
         coverage_service=coverage_service,
         manning_service=manning_service,
-        shift_schedule=ShiftSchedule(
-            start=time(0, 0),
-            end=time(6, 0),
-            timezone=ZoneInfo("Europe/Copenhagen"),
-        ),
+        shift_schedule=SHIFT_SCHEDULE,
     )
 
 

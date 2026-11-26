@@ -7,6 +7,7 @@ from sqlmodel import col, func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from src.db.models.adjustment import Adjustment
+from src.db.models.adjustment_author import AdjustmentAuthor
 from src.db.models.integrity_chain_link import ChainName, IntegrityChainLink
 
 
@@ -35,6 +36,29 @@ async def get_adjustments(
     result = await session.exec(statement)
 
     return list(result.all())
+
+
+async def get_adjustment_android_ids(
+    session: AsyncSession, adjustment_ids: list[UUID]
+) -> dict[UUID, UUID]:
+    """Return the steward device each given adjustment is about, by adjustment ID.
+
+    Adjustments without an author row, or whose author row has been
+    anonymized, are left out.
+    """
+    if not adjustment_ids:
+        return {}
+    result = await session.exec(
+        select(AdjustmentAuthor.adjustment_id, AdjustmentAuthor.android_id).where(
+            col(AdjustmentAuthor.adjustment_id).in_(adjustment_ids),
+            col(AdjustmentAuthor.android_id).is_not(None),
+        )
+    )
+    return {
+        adjustment_id: android_id
+        for adjustment_id, android_id in result.all()
+        if android_id is not None
+    }
 
 
 async def count_unlinked_adjustments(session: AsyncSession) -> int:
