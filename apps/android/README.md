@@ -41,13 +41,52 @@ There is currently no production build setup.
 ## Commands
 
 ```bash
-npm run start     # expo start
-npm run android    # expo start --android (emulator)
-npm run ios        # expo start --ios (simulator)
-npm run web        # expo start --web
-npm run lint       # expo lint
-npx tsc --noEmit   # typecheck, what CI effectively checks (no test suite yet)
+npm run start        # expo start
+npm run android      # expo run:android (development build)
+npm run ios          # expo run:ios (development build)
+npm run web          # expo start --web
+npm run lint         # expo lint
+npm run typecheck    # tsc --noEmit
+npm test             # vitest run
 ```
+
+## Auth
+
+There is no sign-in yet. All credentials live in one module,
+`src/fixtures/auth.ts`, so a real identity provider can replace them later without
+touching callers.
+
+- **Bearer token.** `getAccessToken()` returns the bare role claim from
+  `EXPO_PUBLIC_ROLE` (default `steward`) and every request sends it as
+  `Authorization: Bearer <token>`. Expo inlines `EXPO_PUBLIC_*` variables into the app
+  bundle in plain text, so this tells the backend which role the client acts as — it
+  does not prove identity.
+- **Device id.** `getAndroidId()` returns the device's android id, sent as the
+  `X-Android-Id` header. Consensus is android_id == user (each phone is personal), and
+  the backend binds "own record" access to this id. In development this is the mock id
+  from `src/fixtures/mockBeacons.ts`.
+
+Every HTTP request goes through `fetchWithTimeout` (`src/api/fetchWithTimeout.ts`),
+which adds both headers plus a 10-second deadline. The station event stream
+(`src/api/stationEventStream.ts`) sends the `Authorization` header as well — it uses
+`react-native-sse` because the browser `EventSource` API cannot set custom headers.
+
+## Testing
+
+The app uses Vitest. Run all tests with one command:
+
+```bash
+npm test
+```
+
+Rules for tests:
+
+- Put each test next to the code it tests. Name the file `<name>.test.ts`.
+- Test what the code does, not how it does it.
+- Test a reducer as a plain function: state in, state out.
+- Test a hook by calling the callbacks it receives.
+- Test an API module with a fake `fetch`.
+- Do not test private helpers.
 
 ## Project structure
 
@@ -79,7 +118,9 @@ npx tsc --noEmit   # typecheck, what CI effectively checks (no test suite yet)
 The app receives beacon connect/disconnect events shaped as `ConnectionEvent` from
 `contracts/positioning-ingestion/v2` (`android_id`, `beacon_id`, `event`, `timestamp`).
 Everything that produces these events implements the `BeaconScanner` interface
-(`src/services/beacon/scanner.ts`).
+(`src/types/BeaconScanner.ts`). `src/services/beacon/CreateBeaconScanner.ts` is the
+placeholder for the real BLE scanner; until it lands, the mock below is swapped in
+behind the same interface.
 
 Until real BLE scanning lands, `MockBeaconScanner` simulates a steward walking past the
 beacon ids from the backend reference data: connect, hold, disconnect, next beacon. It involves
