@@ -90,6 +90,26 @@ is an estimate, not a Metro figure. Every train counts toward the manned-time
 denominator for the whole shift; whether a train is "in service" is left to a
 separate ADR.
 
+# Android device dataset
+
+`androids.v1.json` lists the registered steward phones. `load_androids`
+(`src/db/ingest.py`) loads it into the `android_device` table on every start,
+as the last step of `load_reference_data`. The event producer looks every
+incoming `android_id` up in this table and rejects unknown devices with 404,
+so the file is also what makes a mock client work against a dev server.
+
+| Field | Meaning |
+|---|---|
+| `android_id` | Stable device identifier, sent as `android_id` in event requests. |
+| `label` | Human-readable name, e.g. when picking a mock device. |
+
+Steward phones use the base `880e8400-e29b-41d4-a716-44665544` with suffix
+`0001`–`0008` (`android-1` … `android-8`). The Android app's development mock
+(`MOCK_ANDROID_ID` in `apps/android/src/fixtures/mockBeacons.ts`,
+`660e8400-e29b-41d4-a716-446655440000`) is registered as `mock-app`, so the
+unmodified mock app can send events to a dev server. Device IDs never collide
+with beacon or train IDs; `test_load_android.py` checks this.
+
 # Shift schedule
 
 `shifts.v1.json` defines when the night shift runs. Coverage is computed per
