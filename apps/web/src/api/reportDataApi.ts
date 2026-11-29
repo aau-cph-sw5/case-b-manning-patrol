@@ -33,7 +33,7 @@ async function toReportError(response: Response): Promise<Error> {
  * Send the shift's Copenhagen start date as YYYY-MM-DD and omit `known_at`
  * so that late events and corrections can be included on each fetch.
  *
- * @throws Danish access errors for 401 and 403. Other HTTP failures use the
+ * @throws English access errors for 401 and 403. Other HTTP failures use the
  * server message or status. Network and cancellation errors propagate.
  */
 export async function getReportData(date: string, signal: AbortSignal): Promise<ReportData> {

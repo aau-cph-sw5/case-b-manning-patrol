@@ -37,7 +37,7 @@ async function openReport() {
   // jsdom does not implement the native modal methods.
   dialog.showModal = () => { dialog.open = true }
   fireEvent.click(screen.getByRole('button', { name: 'Compliance report' }))
-  return within(screen.getByRole('dialog', { name: 'Compliance report' }))
+  return within(screen.getByRole('dialog', { name: 'Compliance rapport' }))
 }
 
 it.each([undefined, 'controlRoomOperator', 'it_administrator'])('hides the button for %s', async (role) => {
@@ -84,7 +84,7 @@ it('ignores a delayed response after closing and reopening the dialog', async ()
     .mockResolvedValueOnce(Response.json({ shift, ...figures, as_of: shift.end, manning_percent: 75 }))
   vi.stubGlobal('fetch', fetchMock)
   const report = await openReport()
-  const dialog = screen.getByRole<HTMLDialogElement>('dialog', { name: 'Compliance report' })
+  const dialog = screen.getByRole<HTMLDialogElement>('dialog', { name: 'Compliance rapport' })
   dialog.close = () => {
     dialog.open = false
     fireEvent(dialog, new Event('close'))
@@ -110,15 +110,15 @@ it('ignores a delayed response after closing and reopening the dialog', async ()
 })
 
 it.each([
-  [401, null, 'Din adgang kunne ikke bekræftes (401).'],
-  [403, null, 'Du har ikke adgang til rapporten (403).'],
-  [400, '{"code":"400","message":"Vagten er endnu ikke startet."}', 'Vagten er endnu ikke startet.'],
-  [500, 'Invalid JSON', 'Serveren svarede med HTTP 500.'],
+  [401, null, 'Your access could not be verified (401).'],
+  [403, null, 'You do not have access to the report (403).'],
+  [400, '{"code":"400","message":"The shift has not started yet."}', 'The shift has not started yet.'],
+  [500, 'Invalid JSON', 'Server error 500.'],
 ])('shows the report error when the backend returns %d', async (status, body, message) => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status })))
   const report = await openReport()
   fireEvent.change(report.getByLabelText('Vagtens lokale startdato'), { target: { value: '2026-11-03' } })
   fireEvent.click(report.getByRole('button', { name: 'Hent rapport' }))
-  expect((await report.findByRole('alert')).textContent).toContain(message)
+  expect((await report.findByRole('alert')).textContent).toBe(`Could not fetch report. ${message}`)
   expect(report.queryByRole('region', { name: 'Rapportresultat' })).toBeNull()
 })
