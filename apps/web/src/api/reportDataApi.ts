@@ -14,8 +14,8 @@ export interface ReportData extends Pick<
 }
 
 const accessErrorMessages: Partial<Record<number, string>> = {
-  401: 'Din adgang kunne ikke bekræftes (401).',
-  403: 'Du har ikke adgang til rapporten (403).',
+  401: 'Your access could not be verified (401).',
+  403: 'You do not have access to the report (403).',
 }
 
 /** Prefer the local access message, then the API error body or HTTP status. */
@@ -24,7 +24,7 @@ async function toReportError(response: Response): Promise<Error> {
   if (accessMessage) return new Error(accessMessage)
 
   const error: ApiError | null = await response.json().catch(() => null)
-  return new Error(error?.message ?? `Serveren svarede med HTTP ${response.status}.`)
+  return new Error(error?.message ?? `Server error ${response.status}.`)
 }
 
 /**

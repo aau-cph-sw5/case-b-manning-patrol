@@ -26,7 +26,7 @@ async function fetchReportState(date: string, signal: AbortSignal): Promise<Repo
     return { status: 'ready', report }
   } catch (error) {
     const message = error instanceof Error ? error.message : ''
-    return { status: 'error', message: `Kunne ikke hente rapporten. ${message}` }
+    return { status: 'error', message: `Could not fetch report. ${message}` }
   }
 }
 
@@ -131,7 +131,7 @@ export default function ComplianceReport() {
       </button>
       <dialog className="compliance-report-dialog" ref={dialog} aria-labelledby={titleId}
         onClose={reset}>
-        <h2 id={titleId}>Compliance report</h2>
+        <h2 id={titleId}>Compliance rapport</h2>
         <form className="compliance-report-form" onSubmit={handleSubmit}>
           <label>
             Vagtens lokale startdato
