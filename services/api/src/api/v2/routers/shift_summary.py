@@ -6,14 +6,51 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from src.api.v2.dependencies import AsyncDbSessionDep
-from src.api.v2.schemas.shift_summary import ShiftSummaryResponse
+from src.api.v2.schemas.shift_summary import (
+    DurationBucket,
+    OverdueStationEvent,
+    ShiftSummaryResponse,
+)
 from src.authorization.dependencies import require_permission
+from src.db.repository.at_risk_log import at_risk_onsets
+from src.db.repository.overdue_log import overdue_events, overdue_onsets
+from src.db.repository.station import get_stations
 from src.domain.compliance import CompliancePicture
 from src.domain.coverage import CoverageStatus
 from src.security.current_user import User
 from src.services.compliance.reconstruction import ComplianceReconstructor
 
 router = APIRouter(tags=["shift-summary"])
+
+
+def _bucket_label(hours: int) -> str:
+    return f"{hours}:00-{hours}:59"
+
+
+def _bucket_durations(durations: list[timedelta]) -> dict[int, int]:
+    counts: dict[int, int] = {}
+    for duration in durations:
+        hours = int(duration.total_seconds() // 3600)
+        counts[hours] = counts.get(hours, 0) + 1
+    return counts
+
+
+def _build_duration_buckets(
+    overdue_durations: list[timedelta],
+    at_risk_durations: list[timedelta],
+) -> list[DurationBucket]:
+    overdue_counts = _bucket_durations(overdue_durations)
+    at_risk_counts = _bucket_durations(at_risk_durations)
+    last_bucket = max([*overdue_counts, *at_risk_counts, -1])
+
+    return [
+        DurationBucket(
+            label=_bucket_label(hour),
+            overdue_count=overdue_counts.get(hour, 0),
+            at_risk_count=at_risk_counts.get(hour, 0),
+        )
+        for hour in range(last_bucket + 1)
+    ]
 
 
 @router.get("/shift-summary")
@@ -40,6 +77,39 @@ async def get_shift_summary(
             detail="The selected shift has not finished",
         )
 
+    station_names = {
+        station.id: station.name
+        for station in await get_stations(session)
+        if station.id is not None
+    }
+
+    first_overdue_at: dict[str, datetime] = {}
+
+    for event in await overdue_events(session, shift.start, shift.end):
+        station_id = event.station_id
+        if station_id is None or station_id not in station_names:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Missing station name for overdue event {event.entry_id}",
+            )
+
+        current = first_overdue_at.get(station_id)
+        if current is None or event.overdue_at < current:
+            first_overdue_at[station_id] = event.overdue_at
+
+    overdue_station_events = [
+        OverdueStationEvent(
+            station_name=station_names[station_id],
+            overdue_at=overdue_at,
+        )
+        for station_id, overdue_at in sorted(first_overdue_at.items())
+    ]
+
+    buckets = _build_duration_buckets(
+        overdue_durations=await overdue_onsets(session, shift.start, shift.end),
+        at_risk_durations=await at_risk_onsets(session, shift.start),
+    )
+
     picture = await reconstructor.reconstruct(
         session,
         day,
@@ -50,6 +120,8 @@ async def get_shift_summary(
         picture=picture,
         shift_date=day,
         report_generated_at=datetime.now(UTC),
+        buckets=buckets,
+        overdue_station_events=overdue_station_events,
     )
 
 
@@ -57,6 +129,8 @@ def build_summary(
     picture: CompliancePicture,
     shift_date: date,
     report_generated_at: datetime,
+    buckets: list[DurationBucket],
+    overdue_station_events: list[OverdueStationEvent],
 ) -> ShiftSummaryResponse:
     """Build the response from reconstructed shift data."""
     trains = picture.trains
@@ -84,4 +158,6 @@ def build_summary(
             station.coverage_status == CoverageStatus.OVERDUE
             for station in picture.stations
         ),
+        overdue_station_events=overdue_station_events,
+        buckets=buckets,
     )
