@@ -55,6 +55,7 @@ plugins:
 nav:
   - Home: index.md
   - Architecture: architecture.md
+  - Threat Model: threat-model.md
   - Glossary: glossary.md
   - Development:
     - Setup: development/setup.md
