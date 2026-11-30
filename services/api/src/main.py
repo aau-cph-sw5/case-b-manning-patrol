@@ -85,6 +85,18 @@ def start_anonymizer_scheduler() -> AsyncIOScheduler:
     return scheduler
 
 
+async def load_presenters() -> tuple[DashboardPresenter, TrainsUpdatePresenter]:
+    async with AsyncSession(engine) as session:
+        await load_reference_data(session)
+        dashboard_presenter = DashboardPresenter(
+            await get_stations(session), await get_station_lines(session)
+        )
+        trains_update_presenter = TrainsUpdatePresenter(
+            await get_trains(session), await get_train_lines(session)
+        )
+    return dashboard_presenter, trains_update_presenter
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Set up the database, coverage and train manning pipelines; stop them on exit.
@@ -95,14 +107,7 @@ async def lifespan(app: FastAPI):
     ``app.state`` for the dashboard and trains stream routers.
     """
     await init_db()
-    async with AsyncSession(engine) as session:
-        await load_reference_data(session)
-        dashboard_presenter = DashboardPresenter(
-            await get_stations(session), await get_station_lines(session)
-        )
-        trains_update_presenter = TrainsUpdatePresenter(
-            await get_trains(session), await get_train_lines(session)
-        )
+    dashboard_presenter, trains_update_presenter = await load_presenters()
 
     builder = IntervalBuilder()
     rule = CoverageWindow(
