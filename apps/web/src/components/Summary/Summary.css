@@ -36,3 +36,71 @@
   letter-spacing: 0.08em;
   line-height: 1;
 }
+
+/* Content area below the top bar; scrolls itself since .summary-page hides overflow */
+.summary-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 16px;
+  padding: 16px 32px;
+  box-sizing: border-box;
+}
+
+/* White card around the three pies, same look as the dashboard cards (.card in index.css) */
+.train-manning-pies {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 20px 28px;
+}
+
+.train-manning-pies-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.stream-error {
+  color: #b3261e;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .summary-content {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+
+  .train-manning-pies {
+    flex-direction: column;
+  }
+}
+
+.line-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.line-badge-group {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.line-badges .route-badge {
+  min-width: 30px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
