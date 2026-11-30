@@ -44,7 +44,7 @@ export default function TrainManningPies() {
   const { trainsUpdate, error } = useTrainStream()
 
   return (
-    <section className="train-manning-pies">
+    <section className=" card train-manning-pies">
       {error && <p className="stream-error">Forbindelsen er afbrudt, prøver igen…</p>}
       <ManningPieChart
         title={<LineBadges groups={[LINE_GROUP_ROUTES['M1/M2'], LINE_GROUP_ROUTES['M3/M4']]} />}
