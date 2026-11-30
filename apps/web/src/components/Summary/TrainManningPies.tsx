@@ -3,16 +3,35 @@
  * fed live by the trains SSE stream.
  */
 import { useTrainStream } from '@/hooks/useTrainStream'
-import { ROUTE_COLORS } from '@/utils/lineGroup'
+import { LINE_GROUP_ROUTES, ROUTE_COLORS } from '@/utils/lineGroup'
 import ManningPieChart from './ManningPieChart'
 
-/** Render a line group name with each line in its route colour, e.g. M1/M2. */
-function GroupTitle({ lines }: { lines: [string, string] }) {
+/**
+ * Render line badges styled like the dashboard's, one pill per line, with
+ * extra space between line groups.
+ *
+ * @param groups - Lines per group, e.g. [['M1', 'M2'], ['M3', 'M4']].
+ */
+function LineBadges({ groups }: { groups: string[][] }) {
   return (
-    <>
-      <span style={{ color: ROUTE_COLORS[lines[0]] }}>{lines[0]}</span>/
-      <span style={{ color: ROUTE_COLORS[lines[1]] }}>{lines[1]}</span>
-    </>
+    <span className="line-badges">
+      {groups.map((group) => (
+        <span key={group.join('-')} className="line-badge-group">
+          {group.map((line) => (
+            <span
+              key={line}
+              className="route-badge"
+              style={{
+                backgroundColor: ROUTE_COLORS[line] ?? '#686868',
+                color: line === 'M2' ? '#000000' : '#ffffff',
+              }}
+            >
+              {line}
+            </span>
+          ))}
+        </span>
+      ))}
+    </span>
   )
 }
 
@@ -28,18 +47,18 @@ export default function TrainManningPies() {
     <section className="train-manning-pies">
       {error && <p className="stream-error">Forbindelsen er afbrudt, prøver igen…</p>}
       <ManningPieChart
-        title="Tog bemandelse for alle linjer"
+        title={<LineBadges groups={[LINE_GROUP_ROUTES['M1/M2'], LINE_GROUP_ROUTES['M3/M4']]} />}
         percent={trainsUpdate?.manning_percent ?? null}
         size={300}
       />
       <div className="train-manning-pies-groups">
         <ManningPieChart
-          title={<GroupTitle lines={['M1', 'M2']} />}
+          title={<LineBadges groups={[LINE_GROUP_ROUTES['M1/M2']]} />}
           percent={trainsUpdate?.m1m2_manning_percent ?? null}
           size={160}
         />
         <ManningPieChart
-          title={<GroupTitle lines={['M3', 'M4']} />}
+          title={<LineBadges groups={[LINE_GROUP_ROUTES['M3/M4']]} />}
           percent={trainsUpdate?.m3m4_manning_percent ?? null}
           size={160}
         />
