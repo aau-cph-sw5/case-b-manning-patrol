@@ -1,6 +1,6 @@
 """Queries for the append-only overdue log."""
 
-import datetime
+from datetime import datetime, timedelta
 
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -21,6 +21,14 @@ async def overdue_events(
         )
     )
     return list(result.all())
+
+
+async def overdue_onsets(
+    session: AsyncSession, start: datetime, end: datetime
+) -> list[timedelta]:
+    """Return how far into the interval each overdue episode began."""
+    events = await overdue_events(session, start, end)
+    return [event.overdue_at - start for event in events]
 
 
 async def get_entry_ids(session: AsyncSession) -> set[str]:
