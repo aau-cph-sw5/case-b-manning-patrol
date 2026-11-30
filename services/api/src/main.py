@@ -19,6 +19,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from src.api.limiter import limiter, rate_limit
 from src.db.repository.train import get_train_lines, get_trains
 from src.services.anonymizer import anonymize_old_records
+from src.services.compliance.reconstruction import ComplianceReconstructor
 from src.services.event_store.event_producer import (
     EventValidationError,
     TargetEventNotFoundError,
@@ -58,6 +59,7 @@ from .api.v2.routers import (
     health,
     patrol_record,
     patrol_session,
+    shift_summary,
     trains_stream,
 )
 from .db.ingest import load_reference_data
@@ -123,8 +125,10 @@ async def lifespan(app: FastAPI):
         shift_schedule=shift_schedule,
     )
     train_manning_broadcaster = SseTrainManningBroadcaster()
+    train_manning_service = TrainManningService(builder, TrainManningEvaluator())
     train_manning_updater = TrainManningUpdater(
-        service=TrainManningService(builder, TrainManningEvaluator()),
+
+        service=train_manning_service,
         publisher=train_manning_broadcaster,
         deps=TrainManningDeps(
             session_factory=lambda: AsyncSession(engine),
@@ -148,6 +152,11 @@ async def lifespan(app: FastAPI):
     app.state.dashboard_presenter = dashboard_presenter
     app.state.trains_update_presenter = trains_update_presenter
     app.state.shift_schedule = shift_schedule
+    app.state.compliance_reconstructor = ComplianceReconstructor(
+      coverage_service=service,
+      manning_service=train_manning_service,
+      shift_schedule=shift_schedule,
+    )
     scheduler = start_anonymizer_scheduler()
 
     yield
@@ -234,6 +243,7 @@ app.include_router(patrol_record.router, prefix=API_PREFIX_V2)
 app.include_router(patrol_session.router, prefix=API_PREFIX_V2)
 app.include_router(connection.router, prefix=API_PREFIX_V2)
 app.include_router(trains_stream.router, prefix=API_PREFIX_V2)
+app.include_router(shift_summary.router, prefix=API_PREFIX_V2)
 
 
 @app.get("/ping")

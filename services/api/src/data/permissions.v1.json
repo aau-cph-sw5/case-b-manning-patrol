@@ -39,7 +39,10 @@
     },
     "at_risk_threshold_set": {
       "description": "Allows changing the at-risk threshold setting."
-    }
+    },
+    "shift_summary_view": {
+      "description": "Allows viewing summaries of completed shifts."
+   }
   },
   "roles": [
     {
@@ -75,7 +78,7 @@
       ],
       "permissions":["connection_event_send", "disconnection_event_send", "steward_own_patrol_record_view",
         "patrol_session_start", "patrol_session_stop", "station_manning_coverage_view", "train_manning_coverage_view", "adjustment_event_send", "at_risk_count_view", "patrol_record_view_all",
-        "at_risk_threshold_view", "at_risk_threshold_set"]
+        "at_risk_threshold_view", "at_risk_threshold_set", "shift_summary_view"]
     },
     {
       "role": "operations_administrator",
@@ -86,7 +89,7 @@
       ],
       "permissions":["connection_event_send", "disconnection_event_send", "steward_own_patrol_record_view",
         "patrol_session_start", "patrol_session_stop", "station_manning_coverage_view", "train_manning_coverage_view", "adjustment_event_send", "at_risk_count_view", "patrol_record_view_all",
-        "at_risk_threshold_view", "at_risk_threshold_set"]
+        "at_risk_threshold_view", "at_risk_threshold_set", "shift_summary_view"]
     },
     {
       "role": "it_administrator",
