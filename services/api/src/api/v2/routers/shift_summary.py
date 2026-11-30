@@ -12,6 +12,7 @@ from src.api.v2.schemas.shift_summary import (
     ShiftSummaryResponse,
 )
 from src.authorization.dependencies import require_permission
+from src.db.models.overdue_log import OverdueLogEntry
 from src.db.repository.at_risk_log import at_risk_onsets
 from src.db.repository.overdue_log import overdue_events, overdue_onsets
 from src.db.repository.station import get_stations
@@ -53,29 +54,27 @@ def _build_duration_buckets(
     ]
 
 
-async def _get_overdue_station_events(
-    session: AsyncDbSessionDep,
-    start: datetime,
-    end: datetime,
+def _require_station_id(event: OverdueLogEntry, station_names: dict[str, str]) -> str:
+    station_id = event.station_id
+    if station_id is None or station_id not in station_names:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Missing station name for overdue event {event.entry_id}",
+        )
+    return station_id
+
+
+def _build_overdue_station_events(
+    events: list[OverdueLogEntry],
+    station_names: dict[str, str],
 ) -> list[OverdueStationEvent]:
-    station_names = {
-        station.id: station.name
-        for station in await get_stations(session)
-        if station.id is not None
-    }
-
     first_overdue_at: dict[str, datetime] = {}
-    for event in await overdue_events(session, start, end):
-        station_id = event.station_id
-        if station_id is None or station_id not in station_names:
-            raise HTTPException(
-                status_code=500,
-                detail=f"Missing station name for overdue event {event.entry_id}",
-            )
-
-        current = first_overdue_at.get(station_id)
-        if current is None or event.overdue_at < current:
-            first_overdue_at[station_id] = event.overdue_at
+    for event in events:
+        station_id = _require_station_id(event, station_names)
+        first_overdue_at[station_id] = min(
+            first_overdue_at.get(station_id, event.overdue_at),
+            event.overdue_at,
+        )
 
     return [
         OverdueStationEvent(
@@ -84,6 +83,19 @@ async def _get_overdue_station_events(
         )
         for station_id, overdue_at in sorted(first_overdue_at.items())
     ]
+
+
+async def _get_overdue_station_events(
+    session: AsyncDbSessionDep,
+    start: datetime,
+    end: datetime,
+) -> list[OverdueStationEvent]:
+    stations = await get_stations(session)
+    station_names = {
+        station.id: station.name for station in stations if station.id is not None
+    }
+    events = await overdue_events(session, start, end)
+    return _build_overdue_station_events(events, station_names)
 
 
 @router.get("/shift-summary")
