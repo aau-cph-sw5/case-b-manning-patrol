@@ -2,38 +2,49 @@
 
 The Manning/Patrol Compliance System documents steward presence and patrol
 activity in the Copenhagen Metro during night operation. It consists of three
-deployable components that communicate through versioned contracts in
-`contracts/`.
+deployable units — an Android steward app, a backend API and a web dashboard —
+that communicate through versioned contracts in `contracts/`.
+
+## How to read the diagrams
+
+The three diagrams below each serve a distinct purpose and use the same names
+for the same things:
+
+| Diagram | Purpose | Perspective |
+|---------|---------|-------------|
+| System Context | External actors, external devices and the system boundary | Black-box, outside-in |
+| Component Diagram | Static structure: deployment units, logical components, dependencies | Inside the system |
+| Sequence Diagram | Dynamic behaviour: how one event travels through the system, in what order | Runtime view |
+
+The Component Diagram is a **pragmatic logical-component view**, not a formal
+UML component diagram: Mermaid has no lollipop (provided/required interface)
+notation, so interfaces are named on the dependency edges instead. All
+statements below were verified against the source code in this repository; where
+something is only decided or planned, it is marked as such and cross-referenced
+to [Known Limitations](limitations.md).
 
 ## System Context
 
 ```mermaid
 flowchart LR
-  subgraph actors
-    Steward["Steward<br/>(carries the phone)"]
-    Operator["Control room operator<br/>(web dashboard)"]
+  subgraph external["External to the system"]
+    Steward["Steward<br/>(metro employee, night shift)"]
+    Operator["Control-room operator"]
+    Beacons["BLE beacons in station areas and trains<br/>(physical hardware)"]
   end
 
-  subgraph system["Manning/Patrol Compliance System"]
-    App["Android steward app<br/>(Expo SDK 58 / React Native)"]
-    API["Backend API<br/>(Python 3.13 / FastAPI)"]
-    Web["Web dashboard<br/>(Vite + React 19)"]
-    DB[("PostgreSQL<br/>append-only event store")]
-    App --> API
-    API --> DB
-    API -->|"SSE: dashboard + trains streams"| Web
-    API -->|"SSE: dashboard stream"| App
-  end
+  System["Manning/Patrol Compliance System"]
 
-  Beacons["BLE beacons<br/>(one per area; trains planned)"] -.->|"scanned by phone<br/>(mock today — see limitations)"| App
-  Steward --> App
-  Operator --> Web
+  Steward -->|"works a patrol shift, reported via the Android app<br/>(beacon input is simulated today — see limitations)"| System
+  Operator -->|"monitors and configures compliance<br/>via the web dashboard"| System
+  Beacons -.->|"BLE advertisements — PLANNED integration:<br/>the scanner is mocked today (Known Limitations)"| System
 ```
 
-Actors: the **steward** (via the Android app) and the **control room operator**
-(via the web dashboard). External hardware: the BLE beacons fixed in station
-areas. Hosting: Ucloud (AAU) for staging (ADR-0005). Beacon scanning in the app
-is currently simulated — see [Known Limitations](limitations.md).
+Solid arrows are integrations that exist today; the dashed arrow is planned.
+The system boundary encloses the Android steward app, the backend API and the
+web dashboard; databases, protocols and technologies are deliberately not shown
+here — they belong to the component diagram below. Hosting: Ucloud (AAU) for
+staging (ADR-0005).
 
 ## Components
 
@@ -42,26 +53,35 @@ is currently simulated — see [Known Limitations](limitations.md).
 
 The steward-facing mobile app that:
 - Produces beacon connect/disconnect events through the `BeaconScanner`
-  interface (currently only the mock implementation — see
-  [Known Limitations](limitations.md))
-- Manages patrol sessions (start/stop) and posts them to the backend
-- Posts connection events to `POST /api/v2/connection/connect|disconnect`
-  (`src/api/postConnectionEvent.ts`)
-- Receives the dashboard SSE stream (`src/api/stationEventStream.ts`)
+  interface — currently only `MockBeaconScanner` is implemented
+  (`src/services/beacon/`); a real BLE scanner is planned behind the same
+  interface (see [Known Limitations](limitations.md))
+- Confirms raw scanner events (3 s connect / 10 s disconnect) and forwards them
+  with `postConnectionEvent` to `POST /api/v2/connection/connect|disconnect`
+  (`src/api/postConnectionEvent.ts`), carrying the **device timestamp**
+- Manages patrol sessions and posts them to `/api/v2/patrol-session/start|stop`
+  (`src/api/postPatrolSessionEvent.ts`)
+- Subscribes to the dashboard SSE stream via `connectToStationUpdates`
+  (`src/api/stationEventStream.ts`, `GET /api/v2/dashboard/stream`)
 
 ### Backend API
 **Location:** `services/api/` · **Stack:** Python 3.13, FastAPI, SQLModel,
 PostgreSQL (Alembic migrations)
 
 The central service that:
-- Ingests positioning, patrol-session and adjustment events into the
-  append-only, hash-chained event store (ADR-0008, ADR-0014)
-- Computes compliance: patrol coverage per area (`services/station_coverage/`)
-  and train manning (`services/train_manning/`)
-- Serves the web dashboard over two SSE streams (`/api/v2/dashboard/stream`,
-  `/api/v2/trains/stream` — ADR-0012) plus REST endpoints (config, at-risk,
-  health, patrol records)
-- Enforces role-based access (`authorization/`, `security/`)
+- Ingests connection, patrol-session and adjustment events into the
+  append-only, hash-chained event store (`services/event_store/`,
+  `services/hash_chain/` — ADR-0008, ADR-0014)
+- Recomputes station coverage (`services/station_coverage/`) and train manning
+  (`services/train_manning/`) **after every ingested event and every 5 seconds
+  on a clock tick** (`main.py` lifespan) — the SSE streams never compute
+  anything, they only broadcast the latest result
+- Serves two SSE streams (`/api/v2/dashboard/stream`, `/api/v2/trains/stream` —
+  ADR-0011, ADR-0012) plus REST endpoints (config, at-risk count, patrol
+  records, adjustments, health)
+- Guards every endpoint with RBAC permissions (`authorization/`, `security/`);
+  the bearer token is currently just the role claim (dev placeholder, see
+  [Known Limitations](limitations.md))
 
 All routers are mounted under `/api/v2` (`src/main.py`); v1 contracts remain in
 `contracts/api/v1/` for reference but no v1 routers are mounted.
@@ -70,88 +90,140 @@ All routers are mounted under `/api/v2` (`src/main.py`); v1 contracts remain in
 **Location:** `apps/web/` · **Stack:** Vite 8, React 19, TypeScript
 
 The control-room dashboard that:
-- Shows real-time compliance (trains manned ≥ 70%, areas patrolled within a
-  rolling 60 minutes) via the dashboard and trains SSE streams
-- Surfaces at-risk and overdue stations and episodes via REST
+- Shows real-time compliance (trains manned ≥ 70%, every station level
+  patrolled within a rolling 60 minutes) via the dashboard and trains SSE
+  streams (`useDashboardStream`, `useTrainStream`)
+- Configures the at-risk threshold and polls the at-risk episode count over
+  REST (`configApi` `GET/POST /api/v2/config/at-risk-threshold`,
+  `atRiskCountApi` `GET /api/v2/coverage/at-risk-count` every 30 s)
 - Keeps the last known state in localStorage and degrades gracefully when the
   backend is unreachable
 
 ## Component Diagram
 
+A logical view of the static structure. Subgraphs are **deployment units**
+(repository locations); the boxes inside them are **logical components** at a
+consistent level of abstraction. Arrows are dependencies and point from the
+dependent component to the one it uses; edge labels name the interface and who
+initiates the communication.
+
 ```mermaid
 flowchart TB
-  subgraph android["apps/android"]
-    Scanner["BeaconScanner<br/>(mock impl.)"]
-    Session["Patrol session UI"]
-    Post["postConnectionEvent<br/>POST /api/v2/connection/*"]
-    SSE1["stationEventStream<br/>GET /api/v2/dashboard/stream"]
+  subgraph android["Deployment unit: Android steward app (apps/android, Expo SDK 58)"]
+    direction TB
+    Scanner["BeaconScanner interface<br/>(only MockBeaconScanner implemented)"]
+    SessionUI["Patrol session UI"]
+    AndroidApi["API client<br/>postConnectionEvent, postPatrolSessionEvent"]
+    AndroidSse["SSE client<br/>connectToStationUpdates"]
   end
 
-  subgraph web["apps/web"]
-    SSE2["useDashboardStream / useTrainStream<br/>GET /api/v2/dashboard/stream, /api/v2/trains/stream"]
-    REST["configApi, atRiskCountApi<br/>REST /api/v2/*"]
+  subgraph web["Deployment unit: Web dashboard (apps/web, Vite 8 + React 19)"]
+    direction TB
+    DashUI["Dashboard UI"]
+    WebSse["SSE hooks<br/>useDashboardStream, useTrainStream"]
+    WebApi["REST client<br/>configApi, atRiskCountApi (polled 30 s)"]
   end
 
-  subgraph api["services/api (FastAPI, /api/v2)"]
-    Routers["routers: connection, patrol_session,<br/>dashboard_stream, trains_stream,<br/>config, at_risk_tracker, adjustment,<br/>patrol_record, health"]
-    Services["services: station_coverage, train_manning,<br/>event_store, hash_chain, compliance, ..."]
+  subgraph api["Deployment unit: Backend API (services/api, FastAPI, routers under /api/v2)"]
+    direction TB
+    Routers["routers: connection, patrol_session, adjustment,<br/>dashboard_stream, trains_stream, config,<br/>at_risk_tracker, patrol_record, health"]
+    Auth["authorization + security<br/>require_permission (RBAC) on every endpoint"]
+    Services["services: event_store + hash_chain,<br/>station_coverage, train_manning,<br/>patrol_record, compliance, config"]
     Repos["db/repository"]
-    Auth["authorization / security"]
   end
 
-  DB[("PostgreSQL<br/>event store + config")]
-  Contracts["contracts/api/v2<br/>(OpenAPI, versioned)"]
+  DB[("PostgreSQL<br/>append-only, hash-chained event store<br/>+ config and logs")]
+  Contracts["contracts/api/v2<br/>hand-maintained OpenAPI schema.json<br/>per service — no code generation"]
 
-  Scanner --> Post
-  Session --> Post
-  Post -->|"JSON events"| Routers
-  SSE1 -->|"SSE"| Routers
-  SSE2 -->|"SSE"| Routers
-  REST -->|"REST"| Routers
+  Scanner --> AndroidApi
+  SessionUI --> AndroidApi
+  AndroidSse --> SessionUI
+  WebSse --> DashUI
+
+  AndroidApi -->|"HTTP POST /api/v2/connection/*, /patrol-session/*<br/>client-initiated request/response"| Routers
+  AndroidSse -->|"SSE GET /api/v2/dashboard/stream<br/>client opens connection, server pushes events"| Routers
+  WebApi -->|"HTTP GET/POST /api/v2/config/*, /coverage/*<br/>client-initiated"| Routers
+  WebSse -->|"SSE GET /api/v2/dashboard/stream, /api/v2/trains/stream<br/>client opens connection, server pushes events"| Routers
+
   Routers --> Auth
   Routers --> Services
   Services --> Repos
   Repos --> DB
-  Routers -.->|"defined by"| Contracts
+  Routers -.->|"endpoints defined by"| Contracts
 ```
+
+The API effectively **provides two interfaces** to its clients: a REST
+interface for ingestion and configuration (required by both apps' API clients,
+request/response) and SSE stream interfaces for live state (required by the SSE
+clients; the client initiates the HTTP connection, but the server initiates each
+event on it). Internally, routers depend on authorization (`require_permission`)
+and on services; services depend on `db/repository`, which is the only layer
+touching PostgreSQL. The contracts in `contracts/api/v2` are the interface
+definition of record — hand-maintained OpenAPI `schema.json` files with no code
+generation; clients and the API hand-write their models against them (FastAPI
+additionally serves an auto-generated `/openapi.json` from the code, used in
+tests). Logical components are not the same as deployment units or repository
+directories: e.g. `station_coverage` is one logical service spread over several
+modules, deployed inside the single API unit.
 
 ## Event Flow (Sequence)
 
-How one beacon sighting travels through the system:
+How one beacon sighting travels through the system **as it is implemented today**
+(the scanner is a mock — the real BLE advertisement is the planned equivalent):
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant B as BLE beacon (area)
-  participant A as Android app (BeaconScanner)
-  participant API as Backend API
+  participant SC as BeaconScanner<br/>(MockBeaconScanner, as-is,<br/>real BLE planned)
+  participant A as Android app
+  participant API as Backend API (/api/v2)
   participant ES as Event store (PostgreSQL)
-  participant COV as Coverage service
+  participant COV as Coverage updater
+  participant TM as Train manning updater
+  participant BC as SSE broadcasters
   participant W as Web dashboard
 
-  B-->>A: beacon advertisement
-  A->>API: POST /api/v2/connection/connect {beacon_id, timestamp}
-  API->>ES: append event (hash-chained)
-  API->>COV: recompute area coverage
-  COV-->>API: covered_now / overdue_at
-  API-->>W: SSE dashboard event (all stations)
-  Note over W: card updates without reload
+  Note over W,API: The SSE connection must already be open before events can be pushed.<br/>On connect, the stream immediately sends the latest snapshot.
+  W->>API: GET /api/v2/dashboard/stream (SSE, Bearer role token)
+  API-->>W: 200 OK, text/event-stream + snapshot
+
+  SC->>A: simulated connect event (fixture replay)
+  A->>API: POST /api/v2/connection/connect {android_id, beacon_id, timestamp (device clock, ADR-0004)}
+  activate API
+  API->>ES: append event + hash-chain link (commit, server time stamped separately)
+  API->>COV: refresh() — recompute coverage for the current shift
+  COV->>ES: read events in the rolling 60-min window per level (ADR-0010)
+  COV-)BC: publish coverage reports (async)
+  API->>TM: refresh() — recompute train manning
+  TM-)BC: publish train manning (async)
+  BC-)W: SSE "dashboard" event (server push — not a reply message)
+  API-->>A: HTTP 201 Created — StoredEvent
+  deactivate API
+
+  Note over API: Coverage and train manning are also refreshed every 5 s by a clock tick<br/>(CoverageClockTick in main.py), so overdue areas appear even without new events,<br/>and each refresh is published the same way. The SSE stream itself never computes coverage.<br/>Errors: 400 invalid event, 401 missing/invalid token, 403 role lacks permission.
 ```
 
-The phone is the source of truth for event time (ADR-0004); the backend pairs
-connect/disconnect into records and decides what counts as a patrol
-(ADR-0010).
+Message notation: `->>` is a synchronous call, `-->>` is a reply, `-)` is an
+asynchronous push (SSE events are server-initiated pushes on an
+already-established connection, never replies). The phone is the source of
+truth for the **event time** (ADR-0004): the app sends its own device timestamp
+and the backend stores it as `device_timestamp` while stamping server time
+separately (`services/event_store/event_producer.py`). The backend pairs
+connect/disconnect events into patrol records (`services/patrol_record/`) and
+derives coverage per station level over a rolling 60-minute window from the
+event store (ADR-0010) — compliance is computed from stored events, never kept
+as mutable state.
 
 ## Key Design Decisions
 
 | Decision | ADR | Summary |
 |----------|-----|---------|
-| Positioning Interface | [ADR-0004](adr/0004-positioning-interface-contract.md) | Observation events from the phone; phone clock is source of truth |
+| Positioning Interface | [ADR-0004](adr/0004-positioning-interface-contract.md) | Areas defined by beacons; phone is source of truth for event time |
 | Database | [ADR-0007](adr/0007-database-decision.md) | PostgreSQL for relational + JSONB flexibility |
 | Event Store | [ADR-0008](adr/0008-append-only-event-store-decision.md) | Append-only event store, no update/delete paths |
 | Hash chain | [ADR-0014](adr/0014-hash-chained-event-store.md) | Tamper-evident chaining over the event store |
 | Real-time Updates | [ADR-0011](adr/00011-server-sent-events.md) | SSE for one-way server→client push |
-| Train Manning Stream | [ADR-0012](adr/0012-train-manning-stream.md) | Trains on their own SSE stream; stations shared with Android |
+| Train Manning Stream | [ADR-0012](adr/0012-train-manning-stream.md) | Trains on their own SSE stream; stations stream shared with Android |
 | Shift Boundary | [ADR-0015](adr/0015-shift-boundery-decision.md) | When a shift flips from current to historical |
 | Hosting | [ADR-0005](adr/0005-hosting-platform.md) | Ucloud (AAU) as staging environment |
 
@@ -177,7 +249,12 @@ See `contracts/api/v2/positioning-interface/README.md` for the full payload.
 ## Contracts
 
 All inter-component communication goes through versioned OpenAPI contracts in
-`contracts/`:
+`contracts/`. The contracts are **contract-first documentation**: the
+`schema.json` files are maintained by hand as the interface definition of
+record (with per-version `CHANGELOG.md`), and no code is generated from them —
+both clients and the API hand-write their models against the schemas. FastAPI
+also exposes an auto-generated `/openapi.json` derived from the code; it is
+used by tests, not as the contract of record.
 
 ```
 contracts/api/
@@ -185,7 +262,7 @@ contracts/api/
 │   ├── positioning-interface/   # Observation events (simulator)
 │   └── positioning-ingestion/   # Connection events from Android
 └── v2/                          # Current versions
-    ├── positioning-interface/   # Dashboard + trains SSE streams
+    ├── positioning-interface/   # Dashboard + trains SSE streams, config, at-risk count
     ├── positioning-ingestion/   # Patrol session + connection events
     ├── positioning-adjustment/  # Manual adjustments (draft)
     ├── patrol-record/           # Patrol record status
