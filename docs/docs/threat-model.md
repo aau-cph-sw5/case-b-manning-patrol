@@ -57,4 +57,4 @@ Risks rated High should in most projects be addressed first, as they combine hig
 
 It is however worth noting that both of these risks will be remediated with a proper IAM integration. Therefore, it is recommended to document these and wait with the implementation until the integration with an IAM provider.
 
-The Medium risks (R2, R3, R4, R6 and R7) should be handled as part of the baseline security setup. Most of them can be covered by standard controls: HTTPS everywhere, a non-public database with least-privilege access, audit logging, rate limiting and role checks on all endpoints.
+The Medium risks (R2, R3, R4, R6) should be handled as part of the baseline security setup. Most of them can be covered by standard controls: HTTPS everywhere, a non-public database with least-privilege access, audit logging, rate limiting and role checks on all endpoints.
