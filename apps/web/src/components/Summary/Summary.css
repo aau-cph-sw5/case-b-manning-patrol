@@ -44,6 +44,7 @@
   padding: 24px 32px;
   box-sizing: border-box;
   align-items: stretch;
+  overflow: auto;
 }
 /* Content area below the top bar; scrolls itself since .summary-page hides overflow */
 .summary-content {
@@ -60,6 +61,8 @@
 
 /* White card around the three pies, same look as the dashboard cards (.card in index.css) */
 .train-manning-pies {
+  flex: 1;
+  min-width: 480x;
   display: flex;
   align-items: center;
   gap: 32px;

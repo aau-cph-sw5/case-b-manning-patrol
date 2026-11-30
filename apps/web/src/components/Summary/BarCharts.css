@@ -1,5 +1,6 @@
 .bar-charts {
   flex: 1;
+  min-width: 480px;
   display: flex;
   min-height: 0;
 }
