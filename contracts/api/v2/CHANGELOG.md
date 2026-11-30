@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.10.0 - Shift Summary API
+- Added `GET /api/v2/shift-summary?day={YYYY-MM-DD}` for summaries of
+  completed shifts. See the [Shift Summary API contract](shift-summary/README.md)
+  for response details.
+
 ## v2.9.0 - Report API: historical compliance report per shift
 - Added the Report API contract (`report/`): `GET /api/v2/report_data?date={YYYY-MM-DD}[&known_at={ISO 8601}]`
   returns a `ReportData` — the compliance picture of the night shift starting on `date`, rebuilt
@@ -163,5 +168,3 @@
 - Replaced `GET /observations` and `GET /observation-events` with `GET /api/v2/dashboard`, `GET /api/v2/stations/{stationID}`, and `GET /api/v2/trains/{trainID}`.
 - Replaced the flat `AreaObservation`/`ObservationEvent` beacon model with `Station`, `StationArea`, and `Train` entities, aggregated via `DashboardResponse`.
 - Added `WS /stationUpdate` and `WS /trainUpdate` push channels, replacing the pollable `/observation-events` stream; each pushes the same payload as its corresponding `GET` endpoint (`StationResponse` / `TrainResponse`).
-
-
