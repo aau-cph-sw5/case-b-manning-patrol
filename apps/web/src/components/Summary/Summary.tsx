@@ -1,10 +1,25 @@
 import './Summary.css'
+import { useState } from 'react'
 import ButtonToDashboard from './ButtonToDashboard.tsx'
+import DateSelector from './DateSelector.tsx'
+import EditButton from './EditButton.tsx'
+import ShiftDetails from './ShiftDetails.tsx'
+
+//const summary should be replaced with backend data
 //import { getShiftSummary, type ShiftSummary as ShiftSummaryData } from '@/api/shiftSummaryApi'
 import TrainManningPies from './TrainManningPies.tsx'
 
 /** Shift summary page: train manning pies on the left, station statistics on the right. */
 export default function Summary() {
+  const today = new Date().toISOString().slice(0, 10)
+  const [selectedDate, setSelectedDate] = useState(today)
+  const [editing, setEditing] = useState(false)
+  const summary = {
+  shift_started_at: `${selectedDate} kl. 00.00`,
+  shift_finished_at: `${selectedDate} kl. 06.00`,
+  report_generated_at: 'genereret nu',
+}
+
   return (
     <div className="summary-page">
       <header className="topbar">
@@ -12,8 +27,28 @@ export default function Summary() {
           <span className="logo">METRO</span>
         </div>
         <ButtonToDashboard />
+        <DateSelector
+          value={selectedDate}
+          maxDate={today}
+          onDateChange={setSelectedDate}
+        />
+        <EditButton
+          editing={editing}
+          onToggle={() => setEditing((current) => !current)}
+        />
       </header>
+      {editing && (
+        <p className="edit-mode-notice" role="status">
+          Redigeringstilstand
+        </p>
+      )}
       <main className="summary-content">
+        <ShiftDetails
+          shiftDate={selectedDate}
+          startedAt={summary.shift_started_at}
+          finishedAt={summary.shift_finished_at}
+          reportGeneratedAt={summary.report_generated_at}
+        />
         <TrainManningPies />
         <section className="summary-stations">
           {/* Date picker and the "Overskrevet station bemandelse" bar chart belong here (separate issue) */}
