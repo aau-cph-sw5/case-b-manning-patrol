@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel
 
 from src.api.v2.dependencies import AsyncDbSessionDep
+from src.api.v2.schemas.at_risk_count import AtRiskCount
 from src.authorization.dependencies import require_permission
 from src.db.repository.at_risk_log import at_risk_onsets, count_episodes
 from src.db.repository.overdue_log import overdue_onsets
@@ -25,13 +26,6 @@ ShiftStartQuery = Annotated[
 ]
 
 BUCKET_HOURS = 1
-
-
-class AtRiskCount(BaseModel):
-    """At-risk episodes counted for one shift."""
-
-    shift_start: datetime
-    episodes: int
 
 
 class DurationBucket(BaseModel):

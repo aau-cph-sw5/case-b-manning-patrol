@@ -5,8 +5,10 @@ inserts rows that are missing and never rewrites existing ones.
 """
 
 import asyncio
+import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from pathlib import Path
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from sqlmodel import col, select
@@ -18,13 +20,21 @@ from src.db.models.adjustment_author import AdjustmentAuthor
 from src.db.models.event import Event
 from src.db.models.steward_shift_identity import StewardShiftIdentity
 from src.domain.event import EventType
-from src.services.positioning_service import load_fixture
 from src.services.shared.shift_schedule import ShiftSchedule
 
 FIXTURE = "fixture-events-v1.json"
 SOURCE = "seed"
 SEED_NAMESPACE = uuid5(NAMESPACE_URL, "manning-patrol/seed")
 SHIFT_SCHEDULE = ShiftSchedule.from_file()
+
+
+def load_fixture(filename: str):
+    """Load JSON fixture file from fixtures directory."""
+    fixture_path = Path(__file__).parents[2] / "fixtures" / filename
+    if not fixture_path.exists():
+        return []
+    with open(fixture_path) as f:
+        return json.load(f)
 
 FIXTURE_EVENT_TYPES = {
     "CONNECTED": EventType.CONNECT_EVENT,
