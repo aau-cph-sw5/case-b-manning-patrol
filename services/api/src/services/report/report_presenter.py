@@ -11,7 +11,7 @@ from src.db.models import Station, StationLine
 from src.domain.compliance import CompliancePicture
 from src.domain.coverage import AreaCoverageReport, StationCoverageReport
 from src.domain.train_manning import TrainManningReport
-from src.services.train_manning.trains_update_presenter import TrainsUpdatePresenter
+from src.services.train_manning.manning_percentages import ManningPercentages
 
 
 class ReportPresenter:
@@ -30,13 +30,9 @@ class ReportPresenter:
         self._lines = lines
 
     def to_report(self, picture: CompliancePicture) -> ReportData:
-        """Map a compliance picture to the report payload.
-
-        The aggregate manning percentages come from the same presenter as the
-        live trains stream, so the report and the dashboard always agree.
-        """
-        trains_update = TrainsUpdatePresenter([], []).to_trains_update(
-            list(picture.trains), sent_at=picture.as_of
+        """Map a compliance picture using the live stream's manning calculation."""
+        manning_percent, m1m2_manning_percent, m3m4_manning_percent = (
+            ManningPercentages.calculate(train_reports=picture.trains)
         )
         return ReportData(
             shift=ShiftBoundary(start=picture.shift.start, end=picture.shift.end),
@@ -44,9 +40,9 @@ class ReportPresenter:
             known_at=picture.known_at,
             stations=[self._station(report) for report in picture.stations],
             trains=[self._train(report) for report in picture.trains],
-            manning_percent=trains_update.manning_percent,
-            m1m2_manning_percent=trains_update.m1m2_manning_percent,
-            m3m4_manning_percent=trains_update.m3m4_manning_percent,
+            manning_percent=manning_percent,
+            m1m2_manning_percent=m1m2_manning_percent,
+            m3m4_manning_percent=m3m4_manning_percent,
         )
 
     def _station(self, report: StationCoverageReport) -> ReportStation:

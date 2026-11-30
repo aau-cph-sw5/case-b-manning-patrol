@@ -240,7 +240,7 @@ async def report_not_available_exception_handler(
     _: Request,
     error: report_data.ReportNotAvailableError,
 ) -> JSONResponse:
-    """Answer 400 when the requested shift cannot be reported on yet."""
+    """Answer 400 when the requested report is unavailable."""
     return JSONResponse(status_code=400, content={"code": "400", "message": str(error)})
 
 

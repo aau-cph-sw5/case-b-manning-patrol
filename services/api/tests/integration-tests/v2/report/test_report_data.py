@@ -7,6 +7,7 @@ The night shift starting 2026-10-08 runs 00:00-23:59 Europe/Copenhagen
 from datetime import UTC, datetime
 from uuid import UUID
 
+import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -55,20 +56,37 @@ async def seed_train_manned_all_shift(db_engine: AsyncEngine) -> None:
         await session.commit()
 
 
-def test_empty_database_returns_empty_report(client):
-    """An empty database yields an empty report; 2020-01-01 00:00 in
-    Europe/Copenhagen (UTC+1 in January) is 2019-12-31T23:00:00Z."""
+def test_report_without_reference_data_is_400(client):
+    response = client.get(
+        "/api/v2/report_data", params={"date": "2020-01-01"}, headers=OPS_ADMIN
+    )
+
+    assert response.status_code == 400
+    assert response.json() == {
+        "code": "400",
+        "message": "No station or train reference data is available",
+    }
+
+
+@pytest.mark.parametrize("seed_stations", [True, False])
+async def test_report_with_one_kind_of_reference_data(client, db_engine, seed_stations):
+    async with AsyncSession(db_engine) as session:
+        if seed_stations:
+            await load_stations(session)
+        else:
+            session.add(
+                Train(train_id=TRAIN_ID, slug="train-1", beacon_id=TRAIN_BEACON)
+            )
+        await session.commit()
+
     response = client.get(
         "/api/v2/report_data", params={"date": "2020-01-01"}, headers=OPS_ADMIN
     )
 
     assert response.status_code == 200
     body = response.json()
-    assert body["stations"] == []
-    assert body["trains"] == []
-    assert body["manning_percent"] is None
-    assert body["m1m2_manning_percent"] is None
-    assert body["m3m4_manning_percent"] is None
+    assert bool(body["stations"]) is seed_stations
+    assert bool(body["trains"]) is (not seed_stations)
     assert body["known_at"] is None
     assert body["shift"]["start"] == "2019-12-31T23:00:00Z"
 

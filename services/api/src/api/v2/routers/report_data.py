@@ -55,7 +55,8 @@ async def get_report_data(
     evaluated at the shift end, or earlier when ``known_at`` is given, and
     resolves station names and lines for the report. ``known_at`` must carry
     a timezone offset. Raises ReportNotAvailableError when the shift had not
-    started by now or by ``known_at``, or when ``known_at`` has no offset.
+    started by now or by ``known_at``, when ``known_at`` has no offset, or when both
+    station and train reference data are absent.
     """
     if known_at is not None and known_at.tzinfo is None:
         raise ReportNotAvailableError("known_at must include a timezone offset")
@@ -66,7 +67,8 @@ async def get_report_data(
         )
     except ValueError as error:
         raise ReportNotAvailableError(str(error)) from error
-    presenter = ReportPresenter(
-        await get_stations(session), await get_station_lines(session)
-    )
+    stations = await get_stations(session)
+    if not stations and not compliance_picture.trains:
+        raise ReportNotAvailableError("No station or train reference data is available")
+    presenter = ReportPresenter(stations, await get_station_lines(session))
     return presenter.to_report(compliance_picture)

@@ -22,9 +22,11 @@ class ShiftBoundary(BaseModel):
 class ReportArea(BaseModel):
     """One patrol area in the report.
 
-    `overdue_at` is when the area became overdue, or None while it is covered
-    or was never covered. `last_covered_at` is None when no qualifying visit
-    has finished.
+    `overdue_at` is the time at which the area becomes overdue,
+    or None while it is covered. If the area has never been
+    covered, it is the shift start plus the patrol interval.
+
+    `last_covered_at` is None when no qualifying visit has finished.
     """
 
     area_id: str
