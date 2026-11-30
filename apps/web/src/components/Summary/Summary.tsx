@@ -1,6 +1,6 @@
 import './Summary.css'
 import ButtonToDashboard from './ButtonToDashboard.tsx'
-import { getShiftSummary, type ShiftSummary as ShiftSummaryData } from '@/api/shiftSummaryApi'
+//import { getShiftSummary, type ShiftSummary as ShiftSummaryData } from '@/api/shiftSummaryApi'
 import TrainManningPies from './TrainManningPies.tsx'
 
 /** Shift summary page: train manning pies on the left, station statistics on the right. */
