@@ -46,6 +46,16 @@
   align-items: stretch;
   overflow: auto;
 }
+/* Banner under the top bar while edit mode is on; placeholder until editing is built */
+.edit-mode-notice {
+  flex: none;
+  margin: 0;
+  padding: 8px 32px;
+  background: #fff4cc;
+  border-bottom: 1px solid #e6d48a;
+  font-weight: 600;
+}
+
 /* Content area below the top bar; scrolls itself since .summary-page hides overflow */
 .summary-content {
   flex: 1;

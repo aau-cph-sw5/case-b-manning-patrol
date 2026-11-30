@@ -3,6 +3,7 @@ import { useState } from 'react'
 import ButtonToDashboard from './ButtonToDashboard.tsx'
 import BarCharts from './BarCharts.tsx'
 import DateSelector from './DateSelector.tsx'
+import EditButton from './EditButton.tsx'
 import ShiftDetails from './ShiftDetails.tsx'
 
 //const summary should be replaced with backend data
@@ -12,6 +13,7 @@ import TrainManningPies from './TrainManningPies.tsx'
 export default function Summary() {
   const today = new Date().toISOString().slice(0, 10)
   const [selectedDate, setSelectedDate] = useState(today)
+  const [editing, setEditing] = useState(false)
   const summary = {
   shift_started_at: `${selectedDate} kl. 00.00`,
   shift_finished_at: `${selectedDate} kl. 06.00`,
@@ -30,7 +32,17 @@ export default function Summary() {
           maxDate={today}
           onDateChange={setSelectedDate}
         />
+        <EditButton
+          editing={editing}
+          onToggle={() => setEditing((current) => !current)}
+        />
       </header>
+      {editing && (
+        <p className="edit-mode-notice" role="status">
+          Redigeringstilstand
+        </p>
+      )}
+      <main className="summary-content">
         <ShiftDetails
           shiftDate={selectedDate}
           startedAt={summary.shift_started_at}
