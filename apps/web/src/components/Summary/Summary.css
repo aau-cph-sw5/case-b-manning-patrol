@@ -36,3 +36,8 @@
   letter-spacing: 0.08em;
   line-height: 1;
 }
+
+/* Right column of the summary grid: holds the station bar chart card */
+.summary-stations {
+  display: flex;
+}

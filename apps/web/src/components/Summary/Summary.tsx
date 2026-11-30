@@ -13,11 +13,11 @@ export default function Summary() {
         </div>
         <ButtonToDashboard />
       </header>
-      <BarCharts />
       <main className="summary-content">
         <TrainManningPies />
         <section className="summary-stations">
-          {/* Date picker and the "Overskrevet station bemandelse" bar chart belong here (separate issue) */}
+          <BarCharts />
+          {/* Date picker belongs here (separate issue) */}
         </section>
       </main>
     </div>
