@@ -4,21 +4,24 @@ import ButtonToDashboard from './ButtonToDashboard.tsx'
 import DateSelector from './DateSelector.tsx'
 import EditButton from './EditButton.tsx'
 import ShiftDetails from './ShiftDetails.tsx'
-
-//const summary should be replaced with backend data
-//import { getShiftSummary, type ShiftSummary as ShiftSummaryData } from '@/api/shiftSummaryApi'
 import TrainManningPies from './TrainManningPies.tsx'
+import { useShiftSummary } from './UseShiftSummary'
 
-/** Shift summary page: train manning pies on the left, station statistics on the right. */
+
+function formatDateTime(value: string) {
+  return new Date(value).toLocaleString('da-DK', {
+    timeZone: 'Europe/Copenhagen',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+
 export default function Summary() {
   const today = new Date().toISOString().slice(0, 10)
   const [selectedDate, setSelectedDate] = useState(today)
   const [editing, setEditing] = useState(false)
-  const summary = {
-  shift_started_at: `${selectedDate} kl. 00.00`,
-  shift_finished_at: `${selectedDate} kl. 06.00`,
-  report_generated_at: 'genereret nu',
-}
+  const { summary, error, loading } = useShiftSummary(selectedDate)
 
   return (
     <div className="summary-page">
@@ -43,16 +46,22 @@ export default function Summary() {
         </p>
       )}
       <main className="summary-content">
-        <ShiftDetails
-          shiftDate={selectedDate}
-          startedAt={summary.shift_started_at}
-          finishedAt={summary.shift_finished_at}
-          reportGeneratedAt={summary.report_generated_at}
-        />
-        <TrainManningPies />
-        <section className="summary-stations">
-          {/* Date picker and the "Overskrevet station bemandelse" bar chart belong here (separate issue) */}
-        </section>
+        {loading && <p>Henter rapport…</p>}
+        {error && <p role="alert">Kunne ikke hente rapporten: {error}</p>}
+        {summary && (
+          <>
+            <ShiftDetails
+              shiftDate={summary.shift_date}
+              startedAt={formatDateTime(summary.shift_started_at)}
+              finishedAt={formatDateTime(summary.shift_finished_at)}
+              reportGeneratedAt={formatDateTime(summary.report_generated_at)}
+            />
+            <TrainManningPies />
+            <section className="summary-stations">
+              {/* Vis summary.overdue_station_events og summary.buckets her */}
+            </section>
+          </>
+        )}
       </main>
     </div>
   )
