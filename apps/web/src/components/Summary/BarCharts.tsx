@@ -49,11 +49,13 @@ export default function BarCharts() {
               type: 'bar',
               data: buckets.map((b) => b.overdue_count),
               label: 'Overskredet',
+              color: '#d32f2f',
             },
             {
               type: 'bar',
               data: buckets.map((b) => b.at_risk_count),
               label: 'I risiko',
+              color: '#fbc02d',
             },
           ]}
           xAxis={[{ scaleType: 'band', data: buckets.map((b) => b.label) }]}
