@@ -14,8 +14,10 @@ from .system_config import system_config
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 engine: AsyncEngine = create_async_engine(
-    system_config.DATABASE_URL.get_secret_value(), pool_size=10,
-    max_overflow=145, echo=False
+    system_config.DATABASE_URL.get_secret_value(),
+    pool_size=10,
+    max_overflow=145,
+    echo=False,
 )
 """
 Queue_pool and max_overflow defined to not break the DB
