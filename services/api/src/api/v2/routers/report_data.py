@@ -58,8 +58,6 @@ async def get_report_data(
     started by now or by ``known_at``, when ``known_at`` has no offset, or when both
     station and train reference data are absent.
     """
-    if known_at is not None and known_at.tzinfo is None:
-        raise ReportNotAvailableError("known_at must include a timezone offset")
     reconstructor: ComplianceReconstructor = request.app.state.compliance_reconstructor
     try:
         compliance_picture = await reconstructor.reconstruct(
