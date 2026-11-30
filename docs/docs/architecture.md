@@ -13,12 +13,13 @@ for the same things:
 | Diagram | Purpose | Perspective |
 |---------|---------|-------------|
 | System Context | External actors, external devices and the system boundary | Black-box, outside-in |
-| Component Diagram | Static structure: deployment units, logical components, dependencies | Inside the system |
-| Sequence Diagram | Dynamic behaviour: how one event travels through the system, in what order | Runtime view |
+| Logical Component Diagram | Static structure: deployment units, logical components, dependencies | Inside the system |
+| Sequence Diagrams | Dynamic behaviour: how one event travels through the system, in what order | Runtime view |
 
-The Component Diagram is a **pragmatic logical-component view**, not a formal
+The Logical Component Diagram is a **pragmatic logical view**, not a strict
 UML component diagram: Mermaid has no lollipop (provided/required interface)
-notation, so interfaces are named on the dependency edges instead. All
+notation, so interfaces are named on the dependency edges instead, and interface
+realization is shown as a dashed `implements` edge. All
 statements below were verified against the source code in this repository; where
 something is only decided or planned, it is marked as such and cross-referenced
 to [Known Limitations](limitations.md).
@@ -99,32 +100,38 @@ The control-room dashboard that:
 - Keeps the last known state in localStorage and degrades gracefully when the
   backend is unreachable
 
-## Component Diagram
+## Logical Component Diagram
 
-A logical view of the static structure. Subgraphs are **deployment units**
-(repository locations); the boxes inside them are **logical components** at a
-consistent level of abstraction. Arrows are dependencies and point from the
-dependent component to the one it uses; edge labels name the interface and who
+A logical view of the static structure. Each subgraph is a genuine
+**deployment unit** — its own package, its own CI job (`.github/workflows/`:
+`ci-frontend.yml` runs a matrix over `apps/web` and `apps/android`,
+`ci-backend.yml` covers `services/api`) and its own runtime (Expo app, Vite
+static build, uvicorn service) — and the boxes inside are **logical components**
+at a consistent level of abstraction. Arrows are structural dependencies and
+point from the dependent component to the one it uses (verified against the
+imports and calls in the source); edge labels name the interface and who
 initiates the communication.
 
 ```mermaid
 flowchart TB
-  subgraph android["Deployment unit: Android steward app (apps/android, Expo SDK 58)"]
+  subgraph android["Deployment unit: Android steward app — apps/android, Expo SDK 58"]
     direction TB
-    Scanner["BeaconScanner interface<br/>(only MockBeaconScanner implemented)"]
-    SessionUI["Patrol session UI"]
+    Iface["BeaconScanner interface<br/>(src/types/BeaconScanner.ts)"]
+    Mock["MockBeaconScanner<br/>(only implementation today)"]
+    Orch["Scan orchestration<br/>(useBeaconScanner)"]
+    SessionUI["Patrol session UI<br/>(app/(tabs)/index.tsx)"]
     AndroidApi["API client<br/>postConnectionEvent, postPatrolSessionEvent"]
-    AndroidSse["SSE client<br/>connectToStationUpdates"]
+    AndroidSse["SSE client<br/>(connectToStationUpdates)"]
   end
 
-  subgraph web["Deployment unit: Web dashboard (apps/web, Vite 8 + React 19)"]
+  subgraph web["Deployment unit: Web dashboard — apps/web, Vite 8 + React 19"]
     direction TB
-    DashUI["Dashboard UI"]
+    DashUI["Dashboard UI<br/>(Dashboard.tsx)"]
     WebSse["SSE hooks<br/>useDashboardStream, useTrainStream"]
     WebApi["REST client<br/>configApi, atRiskCountApi (polled 30 s)"]
   end
 
-  subgraph api["Deployment unit: Backend API (services/api, FastAPI, routers under /api/v2)"]
+  subgraph api["Deployment unit: Backend API — services/api, FastAPI, uvicorn"]
     direction TB
     Routers["routers: connection, patrol_session, adjustment,<br/>dashboard_stream, trains_stream, config,<br/>at_risk_tracker, patrol_record, health"]
     Auth["authorization + security<br/>require_permission (RBAC) on every endpoint"]
@@ -133,14 +140,17 @@ flowchart TB
   end
 
   DB[("PostgreSQL<br/>append-only, hash-chained event store<br/>+ config and logs")]
-  Contracts["contracts/api/v2<br/>hand-maintained OpenAPI schema.json<br/>per service — no code generation"]
+  Contracts["contracts/api/v2<br/>hand-maintained OpenAPI schema.json<br/>per service, no code generation"]
 
-  Scanner --> AndroidApi
-  SessionUI --> AndroidApi
-  AndroidSse --> SessionUI
-  WebSse --> DashUI
+  Mock -.->|implements| Iface
+  SessionUI --> Orch
+  SessionUI --> AndroidSse
+  Orch --> Iface
+  Orch --> AndroidApi
+  DashUI --> WebSse
+  DashUI --> WebApi
 
-  AndroidApi -->|"HTTP POST /api/v2/connection/*, /patrol-session/*<br/>client-initiated request/response"| Routers
+  AndroidApi -->|"HTTP POST /api/v2/connection/*, /patrol-session/*, /adjustment<br/>client-initiated request/response, 201 on success"| Routers
   AndroidSse -->|"SSE GET /api/v2/dashboard/stream<br/>client opens connection, server pushes events"| Routers
   WebApi -->|"HTTP GET/POST /api/v2/config/*, /coverage/*<br/>client-initiated"| Routers
   WebSse -->|"SSE GET /api/v2/dashboard/stream, /api/v2/trains/stream<br/>client opens connection, server pushes events"| Routers
@@ -166,41 +176,57 @@ tests). Logical components are not the same as deployment units or repository
 directories: e.g. `station_coverage` is one logical service spread over several
 modules, deployed inside the single API unit.
 
-## Event Flow (Sequence)
+## Event Flow (Sequence Diagrams)
 
-How one beacon sighting travels through the system **as it is implemented today**
-(the scanner is a mock — the real BLE advertisement is the planned equivalent):
+How one beacon sighting travels through the system **as it is implemented
+today** (the scanner is a mock — a real BLE advertisement is the planned
+equivalent). Split into two diagrams for readability: ingestion first, then
+compliance computation and dashboard delivery.
+
+### 1. Event ingestion
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant SC as BeaconScanner<br/>(MockBeaconScanner, as-is,<br/>real BLE planned)
+  participant SC as MockBeaconScanner (as-is)
   participant A as Android app
+  participant API as Backend API (/api/v2)
+  participant ES as Event store (PostgreSQL)
+
+  SC->>A: simulated connect event (fixture replay)
+  A->>API: POST /api/v2/connection/connect<br/>body: android_id, beacon_id, timestamp (device clock, ADR-0004)
+  activate API
+  API->>ES: validate + append event + hash-chain link<br/>(commit, server time stamped separately)
+  API-->>A: HTTP 201 Created — StoredEvent
+  deactivate API
+
+  Note over API: Errors: 400 invalid event, 401 missing/invalid bearer token,<br/>403 role lacks permission (require_permission)
+```
+
+### 2. Compliance computation and dashboard updates
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant W as Web dashboard
   participant API as Backend API (/api/v2)
   participant ES as Event store (PostgreSQL)
   participant COV as Coverage updater
   participant TM as Train manning updater
   participant BC as SSE broadcasters
-  participant W as Web dashboard
 
-  Note over W,API: The SSE connection must already be open before events can be pushed.<br/>On connect, the stream immediately sends the latest snapshot.
+  Note over W,API: The SSE connection must already be open before events can be pushed.<br/>On connect, the server sends the latest snapshot immediately.
   W->>API: GET /api/v2/dashboard/stream (SSE, Bearer role token)
   API-->>W: 200 OK, text/event-stream + snapshot
 
-  SC->>A: simulated connect event (fixture replay)
-  A->>API: POST /api/v2/connection/connect {android_id, beacon_id, timestamp (device clock, ADR-0004)}
-  activate API
-  API->>ES: append event + hash-chain link (commit, server time stamped separately)
+  Note over API,BC: After every ingested event the router awaits the two refreshes sequentially<br/>(coverage first, then train manning — no concurrency, so no par fragment).<br/>Both also run every 5 s from a clock tick (CoverageClockTick in main.py),<br/>so overdue areas appear even without new events. The SSE streams never compute anything.
   API->>COV: refresh() — recompute coverage for the current shift
   COV->>ES: read events in the rolling 60-min window per level (ADR-0010)
   COV-)BC: publish coverage reports (async)
   API->>TM: refresh() — recompute train manning
   TM-)BC: publish train manning (async)
-  BC-)W: SSE "dashboard" event (server push — not a reply message)
-  API-->>A: HTTP 201 Created — StoredEvent
-  deactivate API
-
-  Note over API: Coverage and train manning are also refreshed every 5 s by a clock tick<br/>(CoverageClockTick in main.py), so overdue areas appear even without new events,<br/>and each refresh is published the same way. The SSE stream itself never computes coverage.<br/>Errors: 400 invalid event, 401 missing/invalid token, 403 role lacks permission.
+  BC-)W: SSE "dashboard" event on /dashboard/stream (server push, not a reply)
+  BC-)W: SSE "trains" event on /trains/stream (server push, not a reply)
 ```
 
 Message notation: `->>` is a synchronous call, `-->>` is a reply, `-)` is an
@@ -210,7 +236,8 @@ truth for the **event time** (ADR-0004): the app sends its own device timestamp
 and the backend stores it as `device_timestamp` while stamping server time
 separately (`services/event_store/event_producer.py`). The backend pairs
 connect/disconnect events into patrol records (`services/patrol_record/`) and
-derives coverage per station level over a rolling 60-minute window from the
+derives coverage per station level over a rolling 60-minute window
+(`TIME_UNTIL_NEXT_NEEDED_PATROL = 60 min`, `coverage_window.py`) from the
 event store (ADR-0010) — compliance is computed from stored events, never kept
 as mutable state.
 
