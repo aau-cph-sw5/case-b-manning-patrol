@@ -88,8 +88,8 @@ async def initialize_presenters(
     session: AsyncSession,
 ) -> tuple[DashboardPresenter, TrainsUpdatePresenter]:
     """
-    Added this function to wrap some parameters for ``lifespan``, as CodeScene 
-    does not allow methods with more than 69 lines. Purely workaround. 
+    Added this function to wrap some parameters for ``lifespan``, as CodeScene
+    does not allow methods with more than 69 lines. Purely workaround.
     """
     return (
         DashboardPresenter(
