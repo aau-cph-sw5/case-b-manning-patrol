@@ -6,7 +6,7 @@ Control-room dashboard built with Vite + React 19 + TypeScript.
 
 ## Prerequisites
 
-- Node.js 20 or 22
+- Node.js 22 or 24 (CI runs both)
 - npm >= 11.4.2
 
 ## Running Locally
@@ -31,15 +31,19 @@ npm run dev                      # Vite dev server
 
 ```
 apps/web/src/
-├── App.tsx                      # Root component
+├── App.tsx                      # Root component (path-based routing)
 ├── main.tsx                     # Entry point
-├── components/                  # UI building blocks
-├── hooks/                       # React hooks
-├── api/                         # API client layer
-├── data/                        # Reference data, mock data
-├── utils/                       # Utility functions
+├── settings.ts                  # Page-level module state (at-risk threshold)
+├── components/                  # UI building blocks (Dashboard, StationCard, TrainCard, ...)
+├── hooks/                       # React hooks (useDashboardStream, useTrainStream, useNow)
+├── api/                         # API client layer (SSE streams + REST, authFetch)
+├── utils/                       # Utility functions (TimeColor, lineGroup, ...)
 └── assets/                      # Static assets
 ```
+
+The Vite dev server proxies `/api` to `http://localhost:8000` (see
+`vite.config.ts`), so REST calls work without CORS setup; the SSE streams use
+`VITE_API_URL` (default `http://localhost:8000`).
 
 ## Key Technologies
 
@@ -52,10 +56,12 @@ apps/web/src/
 ## Backend Connection
 
 The dashboard connects to the backend API for:
-- Real-time compliance status via **Server-Sent Events (SSE)**
-- Historical records and coverage data via REST
+- Real-time station status via **SSE** `GET /api/v2/dashboard/stream`
+- Real-time train manning via **SSE** `GET /api/v2/trains/stream`
+- At-risk threshold and episode counts via REST (`/api/v2/config/...`, `/api/v2/...`)
 
-Configure the API URL in the environment or settings file.
+Set the API URL with `VITE_API_URL` (defaults to `http://localhost:8000`);
+REST calls use the relative `/api` path and rely on the Vite dev proxy.
 
 ## Development Notes
 

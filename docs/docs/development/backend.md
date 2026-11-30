@@ -45,18 +45,23 @@ services/api/
 │   ├── env.py                   # Reads DATABASE_URL and SQLModel metadata
 │   └── versions/                # Migration scripts
 ├── src/
-│   ├── main.py                  # FastAPI app definition
-│   ├── models/                  # Shared models (events, adjustments, beacons)
-│   ├── api/
-│   │   ├── v1/routers/          # v1 endpoints (simulator, adjustment)
-│   │   └── v2/routers/          # v2 endpoints (dashboard SSE, health, ingestion)
-│   ├── db/                      # Database layer (repositories, queries)
-│   ├── services/                # Business logic (coverage, positioning, producer)
-│   ├── scripts/                 # CLI entry points
-│   └── data/                    # Reference data (stations)
-├── tests/                       # pytest tests
+│   ├── main.py                  # FastAPI app definition (mounts /api/v2 routers)
+│   ├── api/v2/
+│   │   ├── routers/             # connection, patrol_session, dashboard_stream,
+│   │   │                        # trains_stream, config, at_risk_tracker,
+│   │   │                        # adjustment, patrol_record, health
+│   │   └── schemas/             # Pydantic request/response models per contract
+│   ├── authorization/           # Role-based access control
+│   ├── security/                # Current-user resolution
+│   ├── db/                      # Models + repositories (event store, config, ...)
+│   ├── domain/                  # Domain logic (coverage, events, shift, train manning)
+│   ├── services/                # station_coverage, train_manning, event_store,
+│   │                            # hash_chain, compliance, config, patrol_record, shared
+│   ├── scripts/                 # CLI entry points (check, lint, reset-db, ...)
+│   └── data/                    # Reference data (stations, shifts, trains)
+├── tests/                       # pytest tests (synthetic fixtures)
 ├── docker-compose.yml           # Local PostgreSQL
-├── pyproject.toml               # Dependencies and tool config
+├── pyproject.toml               # Dependencies, tool config, CLI scripts
 └── uv.lock                      # Locked dependency versions
 ```
 
@@ -88,10 +93,13 @@ The backend uses **PostgreSQL** through SQLModel and the async `asyncpg` driver.
 
 ## API Versions
 
+All routers are mounted under `/api/v2` (`src/main.py`). The v1 contracts remain
+in `contracts/api/v1/` for reference, but no v1 endpoints are served anymore.
+
 | Version | Endpoints | Status |
 |---------|-----------|--------|
-| v1 | Simulator, adjustment (draft) | Legacy |
-| v2 | Dashboard SSE, health, patrol session ingestion | Current |
+| v1 | — (contracts only, no routers mounted) | Legacy |
+| v2 | Dashboard + trains SSE streams, connection, patrol session, patrol record, config, at-risk, adjustment, health | Current |
 
 See [Contracts Guide](contracts.md) for the versioning strategy.
 

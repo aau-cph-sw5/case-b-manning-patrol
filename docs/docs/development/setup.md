@@ -6,7 +6,7 @@ Each component installs and runs independently — there is no root-level instal
 
 | Tool | Version | Purpose |
 |------|---------|---------|
-| Node.js | 20 or 22 | Web dashboard, Android app |
+| Node.js | 22 or 24 (CI runs both) | Web dashboard, Android app |
 | npm | >= 11.4.2 | Package management |
 | Python | >= 3.13 | Backend API |
 | [uv](https://docs.astral.sh/uv/) | latest | Python package manager |
@@ -82,13 +82,15 @@ uv run mkdocs gh-deploy           # deploy to GitHub Pages
 ## Branching Strategy
 
 - `main` — protected, demonstrated work only
-- `development` — shared integration branch
-- `feature/<item-id>-<description>` — one branch per backlog item
+- `dev` — shared integration branch (all PRs target this)
+- one branch per backlog item, named after it (e.g. `MET-B-012-TASK-002`)
 
 See [ADR-0003: Branching Strategy](../adr/0003-branching-strategy.md).
 
 ## Contributing
 
+Repo-specific guidelines (toolchain, style, branches, commits) live in
+[CONTRIBUTING.md](https://github.com/aau-cph-sw5/case-b-manning-patrol/blob/dev/CONTRIBUTING.md).
 The contribution process is shared across all semester products and lives in the
 [semester documentation hub](https://github.com/aau-cph-sw5/semester-docs).
 

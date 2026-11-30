@@ -17,9 +17,9 @@ With a verifiable real-time and historical record.
 │  Android App    │────▶│   Backend API   │◀────│  Web Dashboard  │
 │  (Steward App)  │     │  (FastAPI/Python)│     │  (React/Vite)   │
 │                 │     │                 │     │                 │
-│ • Beacon scan   │     │ • Event store   │     │ • Real-time SSE │
-│ • Patrol session│     │ • Coverage calc │     │ • Historical    │
-│ • Position post │     │ • Contract APIs │     │   views         │
+│ • Beacon events │     │ • Event store   │     │ • Real-time SSE │
+│   (mock scanner)│     │ • Coverage calc │     │ • Historical    │
+│ • Patrol session│     │ • Contract APIs │     │   views         │
 └─────────────────┘     └─────────────────┘     └─────────────────┘
          │                       │
          │              ┌────────┴────────┐
@@ -32,15 +32,16 @@ With a verifiable real-time and historical record.
 
 | Directory | Description |
 |-----------|-------------|
-| `apps/android/` | Steward-facing Android app (Expo / React Native) |
+| `apps/android/` | Steward-facing Android app (Expo SDK 58 / React Native) |
 | `apps/web/` | Control-room dashboard (Vite + React 19 + TypeScript) |
 | `services/api/` | Backend service (Python 3.13 / FastAPI) |
 | `contracts/` | Versioned API interfaces (OpenAPI) other teams build against |
-| `docs/` | Architecture Decision Records (ADRs) and this documentation site |
+| `docs/` | This documentation site (MkDocs) and the ADRs in `docs/docs/adr/` |
 
 ## Quick Links
 
-- [Architecture](architecture.md) — System design and data flow
+- [Architecture](architecture.md) — System design, component and sequence diagrams
+- [Known Limitations](limitations.md) — What is simulated or not built yet (e.g. no real beacon scanner)
 - [Glossary](glossary.md) — Domain terms and rules
 - [Development Setup](development/setup.md) — Get the system running locally
 - [Backend API](development/backend.md) — FastAPI service guide
