@@ -66,6 +66,19 @@ class SSEDashboardStream:
         threshold_queue: asyncio.Queue,
     ) -> set[asyncio.Queue]:
         """Wait for either queue and drain pending updates from both."""
+        ready = await self._wait_for_queue_updates(
+            coverage_queue,
+            threshold_queue,
+        )
+        self._drain_pending_updates(ready, (coverage_queue, threshold_queue))
+        return ready
+
+    async def _wait_for_queue_updates(
+        self,
+        coverage_queue: asyncio.Queue,
+        threshold_queue: asyncio.Queue,
+    ) -> set[asyncio.Queue]:
+        """Wait for one update and collect queue reads completed during cleanup."""
         tasks = {
             asyncio.create_task(queue.get()): queue
             for queue in (coverage_queue, threshold_queue)
@@ -87,12 +100,18 @@ class SSEDashboardStream:
             for task, queue in tasks.items()
             if task in done or (task.done() and not task.cancelled())
         }
-        for queue in (coverage_queue, threshold_queue):
+        return ready
+
+    @staticmethod
+    def _drain_pending_updates(
+        ready: set[asyncio.Queue],
+        queues: tuple[asyncio.Queue, asyncio.Queue],
+    ) -> None:
+        """Discard queued events and mark their queues as ready."""
+        for queue in queues:
             while not queue.empty():
                 queue.get_nowait()
                 ready.add(queue)
-
-        return ready
 
     def _dashboard_event(
         self,
