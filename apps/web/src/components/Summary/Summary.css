@@ -40,6 +40,10 @@
 /* Right column of the summary grid: holds the station bar chart card */
 .summary-stations {
   display: flex;
+  gap: 16px;
+  padding: 24px 32px;
+  box-sizing: border-box;
+  align-items: stretch;
 }
 /* Content area below the top bar; scrolls itself since .summary-page hides overflow */
 .summary-content {

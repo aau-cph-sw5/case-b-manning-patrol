@@ -31,19 +31,16 @@ export default function Summary() {
           onDateChange={setSelectedDate}
         />
       </header>
-      <main className="summary-content">
         <ShiftDetails
           shiftDate={selectedDate}
           startedAt={summary.shift_started_at}
           finishedAt={summary.shift_finished_at}
           reportGeneratedAt={summary.report_generated_at}
         />
-        <TrainManningPies />
         <section className="summary-stations">
           <BarCharts />
-          {/* Date picker belongs here (separate issue) */}
+          <TrainManningPies />
         </section>
-      </main>
     </div>
   )
 }

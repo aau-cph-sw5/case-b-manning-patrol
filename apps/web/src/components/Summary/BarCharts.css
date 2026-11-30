@@ -1,7 +1,6 @@
 .bar-charts {
   flex: 1;
   display: flex;
-  padding: 24px 32px;
   min-height: 0;
 }
 
