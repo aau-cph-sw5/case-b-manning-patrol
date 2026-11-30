@@ -13,8 +13,11 @@ from .system_config import system_config
 
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
+# Queue_pool and max_overflow defined to not break when reseting
+# fixture beacon mock data with connection/disconnection events(+80 api requests at time)
 engine: AsyncEngine = create_async_engine(
-    system_config.DATABASE_URL.get_secret_value(), echo=False
+    system_config.DATABASE_URL.get_secret_value(), pool_size=10,
+    max_overflow=145, echo=False
 )
 
 
