@@ -36,6 +36,7 @@ def load_fixture(filename: str):
     with open(fixture_path) as f:
         return json.load(f)
 
+
 FIXTURE_EVENT_TYPES = {
     "CONNECTED": EventType.CONNECT_EVENT,
     "DISCONNECTED": EventType.DISCONNECT_EVENT,
