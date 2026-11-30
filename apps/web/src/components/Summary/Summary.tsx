@@ -53,6 +53,7 @@ export default function Summary() {
           <BarCharts />
           <TrainManningPies />
         </section>
+      </main>
     </div>
   )
 }
