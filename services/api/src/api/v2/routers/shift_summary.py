@@ -1,5 +1,6 @@
 """Endpoint for summaries of completed shifts."""
 
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 
@@ -22,6 +23,12 @@ from src.security.current_user import User
 from src.services.compliance.reconstruction import ComplianceReconstructor
 
 router = APIRouter(tags=["shift-summary"])
+
+
+@dataclass(frozen=True)
+class ShiftSummaryDetails:
+    buckets: list[DurationBucket]
+    overdue_station_events: list[OverdueStationEvent]
 
 
 def _bucket_label(hours: int) -> str:
@@ -138,12 +145,15 @@ async def get_shift_summary(
         current_time=now,
     )
 
+    details = ShiftSummaryDetails(
+        buckets=buckets,
+        overdue_station_events=overdue_station_events,
+    )
     return build_summary(
         picture=picture,
         shift_date=day,
         report_generated_at=datetime.now(UTC),
-        buckets=buckets,
-        overdue_station_events=overdue_station_events,
+        details=details,
     )
 
 
@@ -151,8 +161,7 @@ def build_summary(
     picture: CompliancePicture,
     shift_date: date,
     report_generated_at: datetime,
-    buckets: list[DurationBucket],
-    overdue_station_events: list[OverdueStationEvent],
+    details: ShiftSummaryDetails,
 ) -> ShiftSummaryResponse:
     """Build the response from reconstructed shift data."""
     trains = picture.trains
@@ -180,6 +189,6 @@ def build_summary(
             station.coverage_status == CoverageStatus.OVERDUE
             for station in picture.stations
         ),
-        overdue_station_events=overdue_station_events,
-        buckets=buckets,
+        overdue_station_events=details.overdue_station_events,
+        buckets=details.buckets,
     )
