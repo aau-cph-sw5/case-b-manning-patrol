@@ -85,10 +85,16 @@ export default function ManningPieChart({
         <TargetMarker />
       </PieChart>
       <p className={`manning-pie-status ${hasData ? (ok ? 'ok' : 'low') : ''}`}>
-        {hasData
-          ? `${Math.floor(manned)}% bemandet · ${ok ? 'mål på 70% opnået' : 'under målet på 70%'}`
-          : 'Ingen køretid endnu'}
+        {hasData ? (
+          <>
+            <span className="manning-pie-pct">{Math.floor(manned)}%</span> bemandet ·{' '}
+            {ok ? 'mål på 70% opnået' : 'under målet på 70%'}
+          </>
+        ) : (
+          'Ingen køretid endnu'
+        )}
       </p>
+
     </figure>
   )
 }

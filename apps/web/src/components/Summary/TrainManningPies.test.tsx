@@ -65,10 +65,18 @@ describe('TrainManningPies', () => {
     mockStream(update())
     render(<TrainManningPies />)
     expect(pies()).toEqual([
-      { title: 'Tog bemandelse for alle linjer', percent: '50', size: '300' },
-      { title: 'M1/M2', percent: '80', size: '160' },
-      { title: 'M3/M4', percent: '20', size: '160' },
+      { title: 'M1M2M3M4', percent: '50', size: '300' },
+      { title: 'M1M2', percent: '80', size: '160' },
+      { title: 'M3M4', percent: '20', size: '160' },
     ])
+  })
+
+  it('renders the line badges in route colours', () => {
+    mockStream(update())
+    render(<TrainManningPies />)
+    const m1 = screen.getAllByText('M1')[0]
+    expect(m1.className).toBe('route-badge')
+    expect(m1.style.backgroundColor).toBe('rgb(0, 125, 85)')
   })
 
   it('passes null to every pie before the first update', () => {
