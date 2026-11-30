@@ -1,5 +1,3 @@
-/* Styles for the empty bar chart placeholder on the summary page. */
-
 .bar-charts {
   flex: 1;
   display: flex;
@@ -16,6 +14,7 @@
 
 .bar-chart-card h2 {
   margin: 0 0 12px;
+  color: #08060d;
 }
 
 .bar-charts-error {
@@ -23,7 +22,6 @@
   margin: 0 0 8px;
 }
 
-/* Let the chart fill the remaining card space */
 .bar-chart-card .MuiChartsWrapper-root {
   flex: 1;
   min-height: 240px;

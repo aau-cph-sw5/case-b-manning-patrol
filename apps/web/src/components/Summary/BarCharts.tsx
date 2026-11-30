@@ -3,7 +3,6 @@ import { BarChart } from '@mui/x-charts/BarChart'
 import { getCoverageSummary, type DurationBucket } from '@/api/coverageSummaryApi'
 import './BarCharts.css'
 
-/** The shift length the x axis always spans, in hours. */
 const AXIS_HOURS = 6
 
 /**
