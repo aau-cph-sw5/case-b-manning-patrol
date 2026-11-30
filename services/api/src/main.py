@@ -126,7 +126,6 @@ async def lifespan(app: FastAPI):
     train_manning_broadcaster = SseTrainManningBroadcaster()
     train_manning_service = TrainManningService(builder, TrainManningEvaluator())
     train_manning_updater = TrainManningUpdater(
-
         service=train_manning_service,
         publisher=train_manning_broadcaster,
         deps=TrainManningDeps(
@@ -152,9 +151,9 @@ async def lifespan(app: FastAPI):
     app.state.trains_update_presenter = trains_update_presenter
     app.state.shift_schedule = shift_schedule
     app.state.compliance_reconstructor = ComplianceReconstructor(
-      coverage_service=service,
-      manning_service=train_manning_service,
-      shift_schedule=shift_schedule,
+        coverage_service=service,
+        manning_service=train_manning_service,
+        shift_schedule=shift_schedule,
     )
     scheduler = start_anonymizer_scheduler()
 

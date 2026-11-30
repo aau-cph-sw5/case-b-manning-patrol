@@ -30,9 +30,7 @@ async def get_shift_summary(
     ],
 ) -> ShiftSummaryResponse:
     """Return summary figures for a completed shift."""
-    reconstructor: ComplianceReconstructor = (
-        request.app.state.compliance_reconstructor
-    )
+    reconstructor: ComplianceReconstructor = request.app.state.compliance_reconstructor
     now = datetime.now(UTC)
     shift = reconstructor.shift_schedule.shift_on(day)
 
