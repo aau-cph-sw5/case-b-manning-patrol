@@ -22,6 +22,17 @@ type ReportState =
   | { status: 'error'; message: string }
   | { status: 'ready'; report: ReportData }
 
+/** Convert the API outcome into the report's ready or error state. */
+async function fetchReportState(date: string, signal: AbortSignal): Promise<ReportState> {
+  try {
+    const report = await getReportData(date, signal)
+    return { status: 'ready', report }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Kunne ikke hente rapporten.'
+    return { status: 'error', message }
+  }
+}
+
 /**
  * Return the report state and its load and reset actions.
  *
@@ -46,17 +57,11 @@ function useComplianceReport() {
     const controller = new AbortController()
     request.current = controller
     setState({ status: 'loading' })
-    try {
-      const report = await getReportData(date, controller.signal)
-      if (!controller.signal.aborted) setState({ status: 'ready', report })
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        const message = error instanceof Error ? error.message : 'Kunne ikke hente rapporten.'
-        setState({ status: 'error', message })
-      }
-    } finally {
-      if (request.current === controller) request.current = null
-    }
+    const result = await fetchReportState(date, controller.signal)
+    if (controller.signal.aborted) return
+
+    request.current = null
+    setState(result)
   }
 
   return { state, load, reset }

@@ -113,10 +113,13 @@ it('waits for submission before fetching and refreshes a partial report', async 
   }
 })
 
-it('ignores a delayed response for the previous date', async () => {
-  let finishFirstRequest!: (response: Response) => void
-  const firstResponse = new Promise<Response>((resolve) => {
-    finishFirstRequest = resolve
+it.each(['success', 'failure'])('ignores a delayed %s for the previous date', async (outcome) => {
+  let finishFirstRequest!: () => void
+  const firstResponse = new Promise<Response>((resolve, reject) => {
+    finishFirstRequest = () => {
+      if (outcome === 'failure') reject(new TypeError('Failed to fetch'))
+      else resolve(Response.json({ shift, ...figures, as_of: shift.end }))
+    }
   })
   const fetchMock = vi.fn()
     .mockReturnValueOnce(firstResponse)
@@ -134,7 +137,8 @@ it('ignores a delayed response for the previous date', async () => {
   expect(await screen.findByText(/75\s*%/)).toBeTruthy()
   expect(fetchMock.mock.calls[1][0]).toBe('/api/v2/report_data?date=2026-11-03')
 
-  await act(async () => { finishFirstRequest(Response.json({ shift, ...figures, as_of: shift.end })) })
+  await act(async () => { finishFirstRequest() })
+  expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByText(/75\s*%/)).toBeTruthy()
   expect(screen.queryByText(/70\s*%/)).toBeNull()
 
