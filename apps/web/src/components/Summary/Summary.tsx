@@ -1,14 +1,15 @@
+/** Provide the shift summary page and navigation to related views. */
 import './Summary.css'
 import { useState } from 'react'
+import ButtonToComplianceReport from '../ButtonToComplianceReport.tsx'
 import ButtonToDashboard from './ButtonToDashboard.tsx'
 import DateSelector from './DateSelector.tsx'
 import EditButton from './EditButton.tsx'
 import ShiftDetails from './ShiftDetails.tsx'
 
-//const summary should be replaced with backend data
 import TrainManningPies from './TrainManningPies.tsx'
 
-/** Shift summary page: train manning pies on the left, station statistics on the right. */
+/** Render shift details for the selected date and link to role-appropriate views. */
 export default function Summary() {
   const today = new Date().toISOString().slice(0, 10)
   const [selectedDate, setSelectedDate] = useState(today)
@@ -25,7 +26,10 @@ export default function Summary() {
         <div className="brand">
           <span className="logo">METRO</span>
         </div>
-        <ButtonToDashboard />
+        <nav className="topbar-right" aria-label="Visninger">
+          <ButtonToComplianceReport />
+          <ButtonToDashboard />
+        </nav>
         <DateSelector
           value={selectedDate}
           maxDate={today}
