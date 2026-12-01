@@ -84,5 +84,6 @@ nav:
     - "ADR-0013: Presence and shared coverage access": adr/0013-presence-and-shared-coverage-access.md
     - "ADR-0014: Hash-chained event store": adr/0014-hash-chained-event-store.md
     - "ADR-0015: Shift boundary (current vs historical)": adr/0015-shift-boundery-decision.md
+    - "ADR-0016: Permission-based access control": adr/0016.md
 
 copyright: MIT License
