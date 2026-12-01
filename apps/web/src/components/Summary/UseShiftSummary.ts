@@ -20,7 +20,7 @@ export function useShiftSummary(day: string) {
       .catch((err: unknown) => {
         if (!cancelled) {
           setError(
-            err instanceof Error ? err.message : 'Kunne ikke hente rapporten',
+            err instanceof Error ? err.message : 'Could not fetch shift summary',
           )
         }
       })

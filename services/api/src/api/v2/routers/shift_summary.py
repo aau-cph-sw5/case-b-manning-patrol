@@ -19,6 +19,7 @@ from src.db.repository.overdue_log import overdue_events, overdue_onsets
 from src.db.repository.station import get_stations
 from src.domain.compliance import CompliancePicture
 from src.domain.coverage import CoverageStatus
+from src.domain.train_manning import TrainManningReport
 from src.security.current_user import User
 from src.services.compliance.reconstruction import ComplianceReconstructor
 
@@ -61,6 +62,29 @@ def _build_duration_buckets(
     ]
 
 
+def _manning_percent(
+    trains: tuple[TrainManningReport, ...],
+    line_ids: frozenset[str] | None = None,
+) -> float | None:
+    selected_trains = [
+        train
+        for train in trains
+        if line_ids is None or train.train.line_ids.intersection(line_ids)
+    ]
+    running_time = sum(
+        (train.running_time for train in selected_trains),
+        start=timedelta(),
+    )
+    if running_time <= timedelta():
+        return None
+
+    manned_time = sum(
+        (train.manned_time for train in selected_trains),
+        start=timedelta(),
+    )
+    return manned_time.total_seconds() / running_time.total_seconds() * 100
+
+
 def _require_station_id(event: OverdueLogEntry, station_names: dict[str, str]) -> str:
     station_id = event.station_id
     if station_id is None or station_id not in station_names:
@@ -77,7 +101,12 @@ def _build_overdue_station_events(
 ) -> list[OverdueStationEvent]:
     first_overdue_at: dict[str, datetime] = {}
     for event in events:
-        station_id = _require_station_id(event, station_names)
+        station_id = event.station_id
+        if station_id is None:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Missing station ID for overdue event {event.entry_id}",
+            )
         first_overdue_at[station_id] = min(
             first_overdue_at.get(station_id, event.overdue_at),
             event.overdue_at,
@@ -85,7 +114,8 @@ def _build_overdue_station_events(
 
     return [
         OverdueStationEvent(
-            station_name=station_names[station_id],
+            station_id=station_id,
+            station_name=station_names.get(station_id, station_id),
             overdue_at=overdue_at,
         )
         for station_id, overdue_at in sorted(first_overdue_at.items())
@@ -125,7 +155,7 @@ async def get_shift_summary(
 
     if shift.end > now:
         raise HTTPException(
-            status_code=400,
+            status_code=409,
             detail="The selected shift has not finished",
         )
 
@@ -181,6 +211,9 @@ def build_summary(
         report_generated_at=report_generated_at,
         manned_time_seconds=int(manned_time.total_seconds()),
         running_time_seconds=int(running_time.total_seconds()),
+        manning_percent=_manning_percent(trains),
+        m1m2_manning_percent=_manning_percent(trains, frozenset({"M1", "M2"})),
+        m3m4_manning_percent=_manning_percent(trains, frozenset({"M3", "M4"})),
         compliant_stations=sum(
             station.coverage_status == CoverageStatus.COMPLIANT
             for station in picture.stations

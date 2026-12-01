@@ -2,8 +2,8 @@
 
 ## v2.10.0 - Shift Summary API
 - Added `GET /api/v2/shift-summary?day={YYYY-MM-DD}` for summaries of
-  completed shifts. See the [Shift Summary API contract](shift-summary/README.md)
-  for response details.
+  completed shifts, including historical manning percentages. See the
+  [Shift Summary API contract](shift-summary/README.md) for response details.
 
 ## v2.9.0 - Report API: historical compliance report per shift
 - Added the Report API contract (`report/`): `GET /api/v2/report_data?date={YYYY-MM-DD}[&known_at={ISO 8601}]`

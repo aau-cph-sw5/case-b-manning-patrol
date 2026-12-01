@@ -14,6 +14,9 @@ class DurationBucket(BaseModel):
 
 
 class OverdueStationEvent(BaseModel):
+    """A station's first overdue event during the shift."""
+
+    station_id: str
     station_name: str
     overdue_at: datetime
 
@@ -27,6 +30,9 @@ class ShiftSummaryResponse(BaseModel):
     report_generated_at: datetime
     manned_time_seconds: int
     running_time_seconds: int
+    manning_percent: float | None
+    m1m2_manning_percent: float | None
+    m3m4_manning_percent: float | None
     compliant_stations: int
     overdue_stations: int
     overdue_station_events: list[OverdueStationEvent]

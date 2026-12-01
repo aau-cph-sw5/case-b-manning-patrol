@@ -19,7 +19,9 @@ function formatDateTime(value: string) {
 
 export default function Summary() {
   const today = new Date().toISOString().slice(0, 10)
-  const [selectedDate, setSelectedDate] = useState(today)
+  const yesterday = new Date(`${today}T00:00:00Z`)
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1)
+  const [selectedDate, setSelectedDate] = useState(yesterday.toISOString().slice(0, 10))
   const [editing, setEditing] = useState(false)
   const { summary, error, loading } = useShiftSummary(selectedDate)
 
@@ -56,7 +58,11 @@ export default function Summary() {
               finishedAt={formatDateTime(summary.shift_finished_at)}
               reportGeneratedAt={formatDateTime(summary.report_generated_at)}
             />
-            <TrainManningPies />
+            <TrainManningPies
+              manningPercent={summary.manning_percent}
+              m1m2ManningPercent={summary.m1m2_manning_percent}
+              m3m4ManningPercent={summary.m3m4_manning_percent}
+            />
             <section className="summary-stations">
               {/* Vis summary.overdue_station_events og summary.buckets her */}
             </section>

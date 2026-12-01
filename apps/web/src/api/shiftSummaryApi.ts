@@ -8,6 +8,7 @@ export interface DurationBucket {
 
 
 export interface OverdueStationEvent {
+  station_id: string
   station_name: string
   overdue_at: string
 }
@@ -20,6 +21,9 @@ export interface ShiftSummary {
   report_generated_at: string
   manned_time_seconds: number
   running_time_seconds: number
+  manning_percent: number | null
+  m1m2_manning_percent: number | null
+  m3m4_manning_percent: number | null
   compliant_stations: number
   overdue_stations: number
   overdue_station_events: OverdueStationEvent[]
@@ -27,15 +31,17 @@ export interface ShiftSummary {
 }
 
 
+const ENDPOINT = '/api/v2/shift-summary'
+
+
 export async function getShiftSummary(day: string): Promise<ShiftSummary> {
-  const response = await authFetch(
-    `/api/v2/shift-summary?day=${encodeURIComponent(day)}`,
-  )
+  const params = new URLSearchParams({ day })
+  const response = await authFetch(`${ENDPOINT}?${params.toString()}`)
 
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     throw new Error(
-      body?.detail ?? body?.message ?? `Kunne ikke hente rapporten (${response.status})`,
+      body?.detail ?? body?.message ?? `Could not fetch summary (${response.status})`,
     )
   }
 
