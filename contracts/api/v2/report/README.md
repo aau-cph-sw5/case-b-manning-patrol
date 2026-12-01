@@ -23,8 +23,7 @@ graph TD
 - The optional `known_at` query parameter (ISO 8601 **with timezone offset**) restricts the report to events the backend had received by that moment, evaluated no later than that moment — use it to reproduce what was known at a specific time. Without it, every stored event is used, including late arrivals.
 - Station names and lines are resolved server-side; `train.slug` is the train's human-readable identifier. Per-train steward ids are deliberately not included: they are pseudonymous and shift-scoped.
 - The aggregate `manning_percent` / `m1m2_manning_percent` / `m3m4_manning_percent` use the same 0..100 scale and the same line-group split as the trains stream. Each percentage is calculated by dividing total manned time by total time in service across the trains in scope over the reporting period. The 70% night-shift target applies to the overall fleet percentage.
-- Auth: the endpoint requires the `historical_data` permission, granted only to the **operations_administrator** role. Requests without a bearer token get `401`; any other role gets `403`.
-- The endpoint returns `400` with an [Error] body when the shift had not started by now or by `known_at`, when `known_at` has no timezone offset, or when both station and train reference data are absent. If only one kind of reference data is available, the other list is empty.
+- Auth: the endpoint requires the `historical_data` permission, granted only to the **operations_administrator** role. Requests without a bearer token get `401`; any other role gets `403`. `400` with an [Error] body when the shift had not started yet, or when `known_at` has no timezone offset.
 
 ## Data Models
 
