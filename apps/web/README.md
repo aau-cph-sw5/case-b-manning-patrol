@@ -70,11 +70,11 @@ dashboard and shift summary toolbars. The link opens `/compliance-report`.
 The page checks the configured role, and the API requires `historical_data`
 on each request.
 
-Selecting the shift's Copenhagen start date loads the overview from
-`GET /api/v2/report_data` without `known_at`. Use **Hent igen** to include late
-events and corrections. The page shows the shift boundaries in Danish local
-time and flags partial reports when `as_of` precedes the shift end. See the
-[Report API contract](../../contracts/api/v2/report/README.md).
+Select the shift's Copenhagen start date and choose **Hent rapport** to load
+the overview from `GET /api/v2/report_data` without `known_at`. Use **Hent igen**
+to include late events and corrections. The page shows the shift boundaries in
+Danish local time and flags partial reports when `as_of` precedes the shift
+end. See the [Report API contract](../../contracts/api/v2/report/README.md).
 
 ## Available Scripts
 

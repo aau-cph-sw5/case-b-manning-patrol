@@ -23,10 +23,10 @@ type ReportState =
   | { status: 'ready'; report: ReportData }
 
 /**
- * Return the report state and load action for the date picker.
+ * Return the report state and its load and reset actions.
  *
- * Replace pending loads when the date changes and discard their responses.
- * Clear the result for an empty date and abort outstanding work on unmount.
+ * Resetting clears the result and aborts any pending request. Ignore duplicate
+ * submissions while loading and abort outstanding work on unmount.
  */
 function useComplianceReport() {
   const request = useRef<AbortController | null>(null)
@@ -34,13 +34,14 @@ function useComplianceReport() {
 
   useEffect(() => () => request.current?.abort(), [])
 
-  async function load(date: string) {
+  function reset() {
     request.current?.abort()
     request.current = null
-    if (!date) {
-      setState({ status: 'idle' })
-      return
-    }
+    setState({ status: 'idle' })
+  }
+
+  async function load(date: string) {
+    if (!date || request.current) return
 
     const controller = new AbortController()
     request.current = controller
@@ -58,7 +59,7 @@ function useComplianceReport() {
     }
   }
 
-  return { state, load }
+  return { state, load, reset }
 }
 
 /** Format the backend's 0–100 percentage or show that the scope had no running time. */
@@ -101,10 +102,10 @@ function ReportSummary({ report }: { report: ReportData }) {
   )
 }
 
-/** Fetch the report on date selection and allow refreshing it to include newer data. */
+/** Fetch the report on submit and clear it when the selected date changes. */
 function ReportPicker() {
   const [date, setDate] = useState('')
-  const { state, load } = useComplianceReport()
+  const { state, load, reset } = useComplianceReport()
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -121,13 +122,14 @@ function ReportPicker() {
             value={date}
             required
             onChange={(event) => {
-              const selectedDate = event.currentTarget.value
-              setDate(selectedDate)
-              void load(selectedDate)
+              setDate(event.currentTarget.value)
+              reset()
             }}
           />
         </label>
-        <button type="submit" disabled={!date || state.status === 'loading'}>Hent igen</button>
+        <button type="submit" disabled={!date || state.status === 'loading'}>
+          {state.status === 'ready' ? 'Hent igen' : 'Hent rapport'}
+        </button>
       </form>
       {state.status === 'idle' && <p>Vælg vagtens startdato i dansk tid.</p>}
       {state.status === 'loading' && <p role="status">Henter rapport…</p>}

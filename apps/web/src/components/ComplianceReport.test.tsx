@@ -39,6 +39,10 @@ function selectDate(value = '2026-11-03') {
   fireEvent.change(screen.getByLabelText('Vagtens lokale startdato'), { target: { value } })
 }
 
+function submitReport() {
+  fireEvent.click(screen.getByRole('button', { name: 'Hent rapport' }))
+}
+
 it.each([undefined, 'controlRoomOperator', 'it_administrator'])('denies access for %s', async (role) => {
   vi.stubEnv('VITE_ROLE', role)
   const fetchMock = vi.fn()
@@ -78,13 +82,18 @@ it('links the dashboard and shift summary to the standalone report for administr
   expect(screen.getByRole('link', { name: 'Opsummering' }).getAttribute('href')).toBe('/summary')
 })
 
-it('sends the selected local date unchanged and refreshes a partial report', async () => {
+it('waits for submission before fetching and refreshes a partial report', async () => {
   const fetchMock = vi.fn()
     .mockResolvedValueOnce(Response.json({ shift, ...figures, as_of: '2026-11-03T10:00:00Z' }))
     .mockResolvedValueOnce(Response.json({ shift, ...figures, as_of: shift.end, manning_percent: 75 }))
   vi.stubGlobal('fetch', fetchMock)
   openReport()
-  selectDate()
+  await act(async () => {
+    selectDate('0020-11-03')
+    selectDate()
+  })
+  expect(fetchMock).not.toHaveBeenCalled()
+  submitReport()
 
   const partialNotice = await screen.findByText(/Tallene dækker kun en del af vagten/)
   expect(partialNotice.querySelector('time')?.textContent).toMatch(/11\.00/)
@@ -115,12 +124,14 @@ it('ignores a delayed response for the previous date', async () => {
   vi.stubGlobal('fetch', fetchMock)
   openReport()
   selectDate('2026-11-02')
+  submitReport()
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
   expect(screen.getByRole('status').textContent).toContain('Henter rapport')
 
   selectDate('2026-11-03')
-  expect(await screen.findByText(/75\s*%/)).toBeTruthy()
   expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true)
+  submitReport()
+  expect(await screen.findByText(/75\s*%/)).toBeTruthy()
   expect(fetchMock.mock.calls[1][0]).toBe('/api/v2/report_data?date=2026-11-03')
 
   await act(async () => { finishFirstRequest(Response.json({ shift, ...figures, as_of: shift.end })) })
@@ -143,6 +154,7 @@ it.each([
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status })))
   openReport()
   selectDate()
+  submitReport()
   expect((await screen.findByRole('alert')).textContent).toBe(message)
   expect(screen.queryByRole('region', { name: 'Rapportoversigt' })).toBeNull()
 })
@@ -151,6 +163,7 @@ it('shows a connection error when fetch fails', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
   openReport()
   selectDate()
+  submitReport()
   expect((await screen.findByRole('alert')).textContent)
     .toBe('Could not connect to the server. Please try again.')
 })
