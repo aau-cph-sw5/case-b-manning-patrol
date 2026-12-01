@@ -20,10 +20,9 @@ from src.api.limiter import limiter, rate_limit
 from src.api.v2.routers import report_data
 from src.db.repository.train import get_train_lines, get_trains
 from src.services.anonymizer import anonymize_old_records
-
+from src.services.compliance.reconstruction import ComplianceReconstructor
 from src.services.config.at_risk_threshold_broadcaster import AtRiskThresholdBroadcaster
 from src.services.config.config_service import ConfigService
-from src.services.compliance.reconstruction import ComplianceReconstructor
 from src.services.event_store.event_producer import (
     EventValidationError,
     TargetEventNotFoundError,
@@ -105,6 +104,8 @@ async def initialize_presenters(
             await get_train_lines(session),
         ),
     )
+
+
 async def _shutdown(
     scheduler: AsyncIOScheduler,
     coverage_tick: asyncio.Task,
