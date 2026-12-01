@@ -14,10 +14,10 @@ export interface ReportData extends Pick<
 }
 
 const reportErrorMessages: Partial<Record<number, string>> = {
-  400: 'Der er ingen rapport tilgængelig for den valgte vagt.',
-  401: 'Din adgang kunne ikke bekræftes.',
-  403: 'Du har ikke adgang til rapporten.',
-  429: 'Der er sendt for mange forespørgsler. Vent lidt, og prøv igen.',
+  400: 'No report is available for the selected shift.',
+  401: 'Your access could not be verified.',
+  403: 'You do not have access to the report.',
+  429: 'Too many requests. Wait a moment and try again.',
 }
 
 /**
@@ -26,22 +26,22 @@ const reportErrorMessages: Partial<Record<number, string>> = {
  * Send the shift's Copenhagen start date as YYYY-MM-DD. Omit `known_at`
  * so each fetch can include late-arriving events and corrections.
  *
- * @throws Danish messages for HTTP, connection and invalid JSON responses.
+ * @throws English messages for HTTP, connection and invalid JSON responses.
  * Abort errors propagate so the caller can discard cancelled requests.
  */
 export async function getReportData(date: string, signal: AbortSignal): Promise<ReportData> {
   const query = new URLSearchParams({ date })
   const response = await authFetch(`/api/v2/report_data?${query}`, { signal, cache: 'no-store' }).catch(() => {
     signal.throwIfAborted()
-    throw new Error('Der kunne ikke oprettes forbindelse til serveren. Prøv igen.')
+    throw new Error('Could not connect to the server. Please try again.')
   })
 
   if (!response.ok) {
-    throw new Error(reportErrorMessages[response.status] ?? 'Serveren kunne ikke hente rapporten. Prøv igen senere.')
+    throw new Error(reportErrorMessages[response.status] ?? 'Could not retrieve the report from the server. Please try again later.')
   }
 
   return response.json().catch(() => {
     signal.throwIfAborted()
-    throw new Error('Serveren returnerede en ugyldig rapport. Prøv igen senere.')
+    throw new Error('The server returned an invalid report. Please try again later.')
   }) as Promise<ReportData>
 }

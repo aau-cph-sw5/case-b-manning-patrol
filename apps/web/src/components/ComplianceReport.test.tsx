@@ -132,13 +132,13 @@ it('ignores a delayed response for the previous date', async () => {
 })
 
 it.each([
-  [400, '{"code":"400","message":"The shift has not started yet."}', 'Der er ingen rapport tilgængelig for den valgte vagt.'],
-  [400, '{"code":"400","message":"No station or train reference data is available"}', 'Der er ingen rapport tilgængelig for den valgte vagt.'],
-  [401, null, 'Din adgang kunne ikke bekræftes.'],
-  [403, null, 'Du har ikke adgang til rapporten.'],
-  [429, null, 'Der er sendt for mange forespørgsler. Vent lidt, og prøv igen.'],
-  [500, 'Invalid JSON', 'Serveren kunne ikke hente rapporten. Prøv igen senere.'],
-  [200, 'Invalid JSON', 'Serveren returnerede en ugyldig rapport. Prøv igen senere.'],
+  [400, '{"code":"400","message":"The shift has not started yet."}', 'No report is available for the selected shift.'],
+  [400, '{"code":"400","message":"No station or train reference data is available"}', 'No report is available for the selected shift.'],
+  [401, null, 'Your access could not be verified.'],
+  [403, null, 'You do not have access to the report.'],
+  [429, null, 'Too many requests. Wait a moment and try again.'],
+  [500, 'Invalid JSON', 'Could not retrieve the report from the server. Please try again later.'],
+  [200, 'Invalid JSON', 'The server returned an invalid report. Please try again later.'],
 ])('shows the report error when the backend returns %d', async (status, body, message) => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status })))
   openReport()
@@ -147,10 +147,10 @@ it.each([
   expect(screen.queryByRole('region', { name: 'Rapportoversigt' })).toBeNull()
 })
 
-it('shows a Danish connection error when fetch fails', async () => {
+it('shows a connection error when fetch fails', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
   openReport()
   selectDate()
   expect((await screen.findByRole('alert')).textContent)
-    .toBe('Der kunne ikke oprettes forbindelse til serveren. Prøv igen.')
+    .toBe('Could not connect to the server. Please try again.')
 })
