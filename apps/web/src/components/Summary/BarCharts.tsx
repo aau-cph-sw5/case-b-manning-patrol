@@ -3,30 +3,19 @@ import { BarChart } from '@mui/x-charts/BarChart'
 import { getCoverageSummary, type DurationBucket } from '@/api/coverageSummaryApi'
 import './BarCharts.css'
 
-const AXIS_HOURS = 6
-
 /**
- * Pad the fetched buckets with empty hours so the axis always spans
- * AXIS_HOURS even when the last event happened earlier.
+ * One zero-filled bucket for hour 0, so the chart has an axis to render
+ * when the shift has no registered events yet.
  */
-function paddedBuckets(buckets: DurationBucket[]): DurationBucket[] {
-  const padded: DurationBucket[] = []
-  for (let hour = 0; hour < AXIS_HOURS; hour++) {
-    padded.push(
-      buckets[hour] ?? {
-        label: `${hour}:00-${hour}:59`,
-        overdue_count: 0,
-        at_risk_count: 0,
-      },
-    )
-  }
-  return padded
-}
+const EMPTY_BUCKETS: DurationBucket[] = [
+  { label: '0:00-0:59', overdue_count: 0, at_risk_count: 0 },
+]
 
 /**
  * Histogram of when stations went overdue or at-risk during the latest
  * shift, per one-hour bucket, fetched on mount from
- * GET /api/v2/coverage/summary. Shows an error message when the request fails.
+ * GET /api/v2/coverage/summary. The axis ends at the last bucket with a
+ * registered event. Shows an error message when the request fails.
  */
 export default function BarCharts() {
   const [buckets, setBuckets] = useState<DurationBucket[]>([])
@@ -34,7 +23,9 @@ export default function BarCharts() {
 
   useEffect(() => {
     getCoverageSummary()
-      .then((summary) => setBuckets(paddedBuckets(summary.buckets)))
+      .then((summary) =>
+        setBuckets(summary.buckets.length > 0 ? summary.buckets : EMPTY_BUCKETS),
+      )
       .catch((err) => setError(err.message))
   }, [])
 
