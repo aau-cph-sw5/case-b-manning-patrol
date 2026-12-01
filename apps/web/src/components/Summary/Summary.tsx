@@ -37,23 +37,21 @@ export default function Summary() {
           onToggle={() => setEditing((current) => !current)}
         />
       </header>
+      <ShiftDetails
+          shiftDate={selectedDate}
+          startedAt={summary.shift_started_at}
+          finishedAt={summary.shift_finished_at}
+          reportGeneratedAt={summary.report_generated_at}
+      />
       {editing && (
         <p className="edit-mode-notice" role="status">
           Redigeringstilstand
         </p>
       )}
-      <main className="summary-content">
-        <ShiftDetails
-          shiftDate={selectedDate}
-          startedAt={summary.shift_started_at}
-          finishedAt={summary.shift_finished_at}
-          reportGeneratedAt={summary.report_generated_at}
-        />
-        <section className="summary-stations">
-          <BarCharts shiftDate={selectedDate} />
-          <TrainManningPies />
-        </section>
-      </main>
+      <section className="summary-stations">
+        <BarCharts shiftDate={selectedDate} />
+        <TrainManningPies />
+      </section>
     </div>
   )
 }
