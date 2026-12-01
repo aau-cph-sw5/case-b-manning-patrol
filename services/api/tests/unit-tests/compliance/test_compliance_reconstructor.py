@@ -12,7 +12,7 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from src.db.models import Event, PatrolArea, Station, Train
+from src.db.models import Adjustment, Event, PatrolArea, Station, Train
 from src.domain.compliance import CompliancePicture
 from src.domain.coverage import OverdueEpisode
 from src.domain.event import EventType
@@ -136,6 +136,42 @@ async def add_on_time_and_late_patrol(session: AsyncSession) -> None:
         LATE_PATROL + timedelta(minutes=1),
         received_at=LATE_PATROL_RECEIVED,
     )
+
+
+async def add_train_visit_with_late_correction(session: AsyncSession) -> None:
+    """Store a 1 hour train visit whose disconnect is later corrected to 5 hours.
+
+    The correction is recorded at ``LATE_PATROL_RECEIVED``, after
+    ``BEFORE_LATE_PATROL_ARRIVED``.
+    """
+    disconnect_id = uuid4()
+    for event_id, event_type, at in (
+        (uuid4(), EventType.CONNECT_EVENT, SHIFT_START),
+        (disconnect_id, EventType.DISCONNECT_EVENT, SHIFT_START + timedelta(hours=1)),
+    ):
+        session.add(
+            Event(
+                event_id=event_id,
+                event_type=event_type,
+                steward_ref=STEWARD,
+                beacon_id=TRAIN_BEACON,
+                device_timestamp=at,
+                server_timestamp=at,
+                source="test",
+            )
+        )
+    session.add(
+        Adjustment(
+            adjustment_id=uuid4(),
+            target_event_id=disconnect_id,
+            server_timestamp=LATE_PATROL_RECEIVED,
+            source="test",
+            corrected_fact_type=EventType.DISCONNECT_EVENT,
+            corrected_beacon_id=TRAIN_BEACON,
+            corrected_occured_at=SHIFT_START + timedelta(hours=5),
+        )
+    )
+    await session.commit()
 
 
 def episodes(picture: CompliancePicture) -> tuple[OverdueEpisode, ...]:
@@ -272,3 +308,30 @@ async def test_reconstruct_known_at_before_shift_start_raises(session, reconstru
             current_time=AFTER_SHIFT,
             known_at=SHIFT_START - timedelta(minutes=1),
         )
+
+
+async def test_reconstruct_without_known_at_applies_later_corrections(
+    session, reconstructor
+):
+    await add_train_visit_with_late_correction(session)
+
+    picture = await reconstructor.reconstruct(session, DAY, current_time=AFTER_SHIFT)
+
+    (train,) = picture.trains
+    assert train.manned_time == timedelta(hours=5)
+
+
+async def test_reconstruct_with_known_at_leaves_out_corrections_recorded_later(
+    session, reconstructor
+):
+    await add_train_visit_with_late_correction(session)
+
+    picture = await reconstructor.reconstruct(
+        session,
+        DAY,
+        current_time=AFTER_SHIFT,
+        known_at=BEFORE_LATE_PATROL_ARRIVED,
+    )
+
+    (train,) = picture.trains
+    assert train.manned_time == timedelta(hours=1)

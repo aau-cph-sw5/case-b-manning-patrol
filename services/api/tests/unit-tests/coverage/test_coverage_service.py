@@ -9,7 +9,7 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from src.db.models import Event, PatrolArea, Station
+from src.db.models import Adjustment, Event, PatrolArea, Station
 from src.domain.coverage import CoverageStatus, StationCoverageReport
 from src.domain.event import EventType
 from src.domain.patrol_area import AreaKind
@@ -92,6 +92,27 @@ def event(event_type: EventType, beacon_id: UUID, at: datetime) -> Event:
         server_timestamp=at,
         source="test",
     )
+
+
+async def add_correction(
+    session: AsyncSession,
+    target_event_id: UUID,
+    event_type: EventType,
+    beacon_id: UUID,
+    occurred_at: datetime,
+) -> None:
+    session.add(
+        Adjustment(
+            adjustment_id=uuid4(),
+            target_event_id=target_event_id,
+            server_timestamp=occurred_at,
+            source="test",
+            corrected_fact_type=event_type,
+            corrected_beacon_id=beacon_id,
+            corrected_occured_at=occurred_at,
+        )
+    )
+    await session.commit()
 
 
 def station(reports: list[StationCoverageReport], station_id: str):
@@ -206,3 +227,23 @@ async def test_same_data_and_now_give_equal_reports(service, session):
     second = await service.compute_coverage_reports(session, NOW)
 
     assert first == second
+
+
+async def test_visit_corrected_to_an_area_beacon_covers_that_area(service, session):
+    started_at = NOW - timedelta(minutes=10)
+    ended_at = NOW - timedelta(minutes=9)
+    for event_type, at in (
+        (EventType.CONNECT_EVENT, started_at),
+        (EventType.DISCONNECT_EVENT, ended_at),
+    ):
+        wrong_beacon = event(event_type, UNKNOWN_BEACON, at)
+        event_id = wrong_beacon.event_id
+        session.add(wrong_beacon)
+        await session.commit()
+        await add_correction(session, event_id, event_type, A_PLATFORM_BEACON, at)
+
+    reports = await service.compute_coverage_reports(session, NOW)
+
+    a_platform = area_report(reports, STATION_A, "A-P")
+    assert a_platform.last_covered_at == ended_at
+    assert a_platform.coverage_status == CoverageStatus.COMPLIANT
