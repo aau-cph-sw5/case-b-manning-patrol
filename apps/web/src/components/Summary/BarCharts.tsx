@@ -12,22 +12,25 @@ const EMPTY_BUCKETS: DurationBucket[] = [
 ]
 
 /**
- * Histogram of when stations went overdue or at-risk during the latest
- * shift, per one-hour bucket, fetched on mount from
- * GET /api/v2/coverage/summary. The axis ends at the last bucket with a
+ * Histogram of when stations went overdue or at-risk during one shift, per
+ * one-hour bucket, fetched from GET /api/v2/coverage/summary whenever the
+ * selected shift date changes. The axis ends at the last bucket with a
  * registered event. Shows an error message when the request fails.
  */
-export default function BarCharts() {
+export default function BarCharts({ shiftDate }: { shiftDate: string }) {
   const [buckets, setBuckets] = useState<DurationBucket[]>([])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    getCoverageSummary()
+    // Noon UTC stays within the selected date in Europe/Copenhagen
+    // (UTC+1/+2), so the backend resolves the shift starting that day
+    // regardless of daylight saving.
+    getCoverageSummary(`${shiftDate}T12:00:00Z`)
       .then((summary) =>
         setBuckets(summary.buckets.length > 0 ? summary.buckets : EMPTY_BUCKETS),
       )
       .catch((err) => setError(err.message))
-  }, [])
+  }, [shiftDate])
 
   return (
     <div className="bar-charts">

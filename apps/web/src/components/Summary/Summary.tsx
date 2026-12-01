@@ -50,7 +50,7 @@ export default function Summary() {
           reportGeneratedAt={summary.report_generated_at}
         />
         <section className="summary-stations">
-          <BarCharts />
+          <BarCharts shiftDate={selectedDate} />
           <TrainManningPies />
         </section>
       </main>
