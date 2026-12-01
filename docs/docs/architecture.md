@@ -50,7 +50,7 @@ staging (ADR-0005).
 ## Components
 
 ### Android App (Steward Client)
-**Location:** `apps/android/` · **Stack:** Expo SDK 58, React Native, TypeScript
+**Location:** `apps/android/` · **Stack:** Expo / React Native, TypeScript
 
 The steward-facing mobile app that:
 - Produces beacon connect/disconnect events through the `BeaconScanner`
@@ -66,7 +66,7 @@ The steward-facing mobile app that:
   (`src/api/stationEventStream.ts`, `GET /api/v2/dashboard/stream`)
 
 ### Backend API
-**Location:** `services/api/` · **Stack:** Python 3.13, FastAPI, SQLModel,
+**Location:** `services/api/` · **Stack:** Python, FastAPI, SQLModel,
 PostgreSQL (Alembic migrations)
 
 The central service that:
@@ -88,7 +88,7 @@ All routers are mounted under `/api/v2` (`src/main.py`); v1 contracts remain in
 `contracts/api/v1/` for reference but no v1 routers are mounted.
 
 ### Web Dashboard
-**Location:** `apps/web/` · **Stack:** Vite 8, React 19, TypeScript
+**Location:** `apps/web/` · **Stack:** Vite, React, TypeScript
 
 The control-room dashboard that:
 - Shows real-time compliance (trains manned ≥ 70%, every station level
@@ -114,7 +114,7 @@ initiates the communication.
 
 ```mermaid
 flowchart TB
-  subgraph android["Deployment unit: Android steward app — apps/android, Expo SDK 58"]
+  subgraph android["Deployment unit: Android steward app — apps/android (Expo / React Native)"]
     direction TB
     Iface["BeaconScanner interface<br/>(src/types/BeaconScanner.ts)"]
     Mock["MockBeaconScanner<br/>(only implementation today)"]
@@ -124,7 +124,7 @@ flowchart TB
     AndroidSse["SSE client<br/>(connectToStationUpdates)"]
   end
 
-  subgraph web["Deployment unit: Web dashboard — apps/web, Vite 8 + React 19"]
+  subgraph web["Deployment unit: Web dashboard — apps/web (Vite + React)"]
     direction TB
     DashUI["Dashboard UI<br/>(Dashboard.tsx)"]
     WebSse["SSE hooks<br/>useDashboardStream, useTrainStream"]

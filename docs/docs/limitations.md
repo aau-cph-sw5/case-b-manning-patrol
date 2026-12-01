@@ -13,8 +13,7 @@ implements the `BeaconScanner` interface
 added behind that same interface, but it needs a development build on a physical
 device (Expo Go and the emulator have no Bluetooth), so it has not landed.
 
-See [Android App](development/android.md#beacon-scanning) for how the
-interface is wired.
+See [Android App](development/android.md) for how the interface is wired.
 
 ## Train beacons exist only in the contract
 
