@@ -14,8 +14,8 @@
 - `date` is the local date (Europe/Copenhagen) the shift starts on; `known_at` (ISO 8601 with
   offset) optionally limits the report to events received by that moment. The endpoint is
   guarded by the `historical_data` permission (operations_administrator role only): 401 without
-  a bearer token, 403 for other roles, 400 when the shift has not started or `known_at` has no
-  offset.
+  a bearer token, 403 for other roles, 400 when the shift has not started, `known_at` has no
+  offset, or both station and train reference data are absent.
 - The control room dashboard uses this to show after each night shift how the manning (70% of
   running time) and hourly patrol requirements were held.
 
