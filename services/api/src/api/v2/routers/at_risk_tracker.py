@@ -25,8 +25,6 @@ ShiftStartQuery = Annotated[
     Query(description="ISO 8601 with offset. Defaults to the latest shift."),
 ]
 
-BUCKET_HOURS = 1
-
 
 class DurationBucket(BaseModel):
     """Episode counts for the hour of the shift the episodes began in."""
