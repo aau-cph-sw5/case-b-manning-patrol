@@ -72,7 +72,7 @@
 /* White card around the three pies, same look as the dashboard cards (.card in index.css) */
 .train-manning-pies {
   flex: 1;
-  min-width: 480x;
+  min-width: 480px;
   display: flex;
   align-items: center;
   gap: 32px;

@@ -17,7 +17,7 @@ export default function Summary() {
   const summary = {
   shift_started_at: `${selectedDate} kl. 00.00`,
   shift_finished_at: `${selectedDate} kl. 06.00`,
-  report_generated_at: 'genereret nu',
+  report_generated_at: 'Genereret nu',
 }
 
   return (
