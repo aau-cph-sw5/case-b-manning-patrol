@@ -52,7 +52,7 @@
 						}
 					},
 					"400": {
-						"description": "The shift had not started by now or by `known_at`, or `known_at` has no timezone offset.",
+						"description": "The shift had not started by now or by `known_at`, `known_at` has no timezone offset, or both station and train reference data are absent.",
 						"content": {
 							"application/json": {
 								"schema": {
