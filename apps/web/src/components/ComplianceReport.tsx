@@ -1,6 +1,9 @@
-/** Provide the dashboard's date picker and historical compliance report. */
-import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
+/** Provide a date picker and overview for historical compliance reports. */
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { canViewHistoricalData } from '../api/auth'
 import { getReportData, type ReportData } from '../api/reportDataApi'
+import ButtonToDashboard from './Summary/ButtonToDashboard'
+import ButtonToSummary from './ButtonToSummary'
 import './ComplianceReport.css'
 
 const shiftTime = new Intl.DateTimeFormat('da-DK', {
@@ -19,22 +22,22 @@ type ReportState =
   | { status: 'error'; message: string }
   | { status: 'ready'; report: ReportData }
 
-/** Convert the API result into the dialog state for a completed request. */
+/** Convert the API outcome into the report's ready or error state. */
 async function fetchReportState(date: string, signal: AbortSignal): Promise<ReportState> {
   try {
     const report = await getReportData(date, signal)
     return { status: 'ready', report }
   } catch (error) {
-    const message = error instanceof Error ? error.message : ''
-    return { status: 'error', message: `Could not fetch report. ${message}` }
+    const message = error instanceof Error ? error.message : 'Kunne ikke hente rapporten.'
+    return { status: 'error', message }
   }
 }
 
 /**
- * Track the report request and expose its state, load and reset actions.
+ * Return the report state and its load and reset actions.
  *
- * Ignore duplicate submissions while a request is pending. Reset aborts it
- * and clears the result. Unmount also aborts any outstanding request.
+ * Resetting clears the result and aborts any pending request. Ignore duplicate
+ * submissions while loading and abort outstanding work on unmount.
  */
 function useComplianceReport() {
   const request = useRef<AbortController | null>(null)
@@ -54,7 +57,6 @@ function useComplianceReport() {
     const controller = new AbortController()
     request.current = controller
     setState({ status: 'loading' })
-
     const result = await fetchReportState(date, controller.signal)
     if (controller.signal.aborted) return
 
@@ -77,7 +79,8 @@ function ReportSummary({ report }: { report: ReportData }) {
   const asOf = new Date(report.as_of)
 
   return (
-    <section className="compliance-report-result" aria-label="Rapportresultat" aria-live="polite">
+    <section className="card compliance-report-result" aria-labelledby="report-overview">
+      <h2 id="report-overview">Rapportoversigt</h2>
       <dl>
         <dt>Vagtperiode (dansk tid)</dt>
         <dd>
@@ -104,19 +107,10 @@ function ReportSummary({ report }: { report: ReportData }) {
   )
 }
 
-/**
- * Render the report button and its local shift date dialog.
- *
- * Fetch only on submit and show loading, failure or report details in the dialog.
- * Closing the dialog clears the result and keeps the selected date. Closing or
- * unmounting cancels any pending request.
- */
-export default function ComplianceReport() {
-  const titleId = useId()
-  const dialog = useRef<HTMLDialogElement>(null)
+/** Fetch the report on submit and clear it when the selected date changes. */
+function ReportPicker() {
   const [date, setDate] = useState('')
   const { state, load, reset } = useComplianceReport()
-  const isLoading = state.status === 'loading'
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -125,37 +119,52 @@ export default function ComplianceReport() {
 
   return (
     <>
-      <button className="topbar-button" type="button" aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}>
-        Compliance report
-      </button>
-      <dialog className="compliance-report-dialog" ref={dialog} aria-labelledby={titleId}
-        onClose={reset}>
-        <h2 id={titleId}>Compliance rapport</h2>
-        <form className="compliance-report-form" onSubmit={handleSubmit}>
-          <label>
-            Vagtens lokale startdato
-            <input
-              type="date"
-              value={date}
-              required
-              autoFocus
-              disabled={isLoading}
-              onChange={(event) => {
-                setDate(event.currentTarget.value)
-                reset()
-              }}
-            />
-          </label>
-          <div className="compliance-report-actions">
-            <button type="button" onClick={() => dialog.current?.close()}>Luk</button>
-            <button type="submit" disabled={!date || isLoading}>Hent rapport</button>
-          </div>
-        </form>
-        {isLoading && <p role="status">Henter rapport…</p>}
-        {state.status === 'error' && <p role="alert">{state.message}</p>}
-        {state.status === 'ready' && <ReportSummary report={state.report} />}
-      </dialog>
+      <form className="compliance-report-form" onSubmit={handleSubmit}>
+        <label>
+          Vagtens lokale startdato
+          <input
+            type="date"
+            value={date}
+            required
+            onChange={(event) => {
+              setDate(event.currentTarget.value)
+              reset()
+            }}
+          />
+        </label>
+        <button type="submit" disabled={!date || state.status === 'loading'}>
+          {state.status === 'ready' ? 'Hent igen' : 'Hent rapport'}
+        </button>
+      </form>
+      {state.status === 'idle' && <p>Vælg vagtens startdato i dansk tid.</p>}
+      {state.status === 'loading' && <p role="status">Henter rapport…</p>}
+      {state.status === 'error' && <p role="alert">{state.message}</p>}
+      {state.status === 'ready' && <ReportSummary report={state.report} />}
     </>
+  )
+}
+
+/**
+ * Render the report route with navigation back to the dashboard and shift summary.
+ *
+ * Mount the date picker and enable report requests only for Operations Administrators.
+ */
+export default function ComplianceReport() {
+  return (
+    <div className="compliance-report-page">
+      <header className="topbar">
+        <div className="brand"><span className="logo">METRO</span></div>
+        <nav className="topbar-right" aria-label="Visninger">
+          <ButtonToSummary />
+          <ButtonToDashboard />
+        </nav>
+      </header>
+      <main className="compliance-report-main">
+        <h1>Compliance rapport</h1>
+        {canViewHistoricalData()
+          ? <ReportPicker />
+          : <p role="alert">Du skal være driftsadministrator for at se rapporten.</p>}
+      </main>
+    </div>
   )
 }
