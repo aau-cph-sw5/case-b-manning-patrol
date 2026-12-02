@@ -32,7 +32,7 @@ const AREA_LABELS: Record<AreaType, string> = {
  * Return the Danish label for the area at `index`, numbered by position among
  * its kind ("Perron 1", "Perron 2") only when the station has more than one.
  */
-function areaLabel(areas: { area_type: AreaType }[], index: number): string {
+export function areaLabel(areas: readonly { area_type: AreaType }[], index: number): string {
   const kind = areas[index].area_type
   const ofSameKind = areas.filter((area) => area.area_type === kind).length
   if (ofSameKind <= 1) {

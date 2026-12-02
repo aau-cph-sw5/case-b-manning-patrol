@@ -1,8 +1,37 @@
 /** Fetch historical compliance data through the authenticated API v2 client. */
 import { authFetch } from '@/api/authFetch'
-import type { TrainsUpdate } from '@/api/dashboardApi'
+import type { AreaType, TrainsUpdate } from '@/api/dashboardApi'
 
-/** Describe the shift window and staffing figures consumed from the Report API v2.9.0. */
+/** Describe one train's staffing totals for the reported shift. */
+interface ReportTrain {
+  train_id: string
+  /** Human-readable identifier for the train. */
+  slug: string
+  /** Metro lines the train serves. */
+  line: string[]
+  /** Fraction of running time staffed, from 0 to 1, or null without running time. */
+  manned_ratio: number | null
+  /** Seconds staffed during the reported shift. */
+  manned_time: number
+  /** Seconds in service during the reported shift. */
+  running_time: number
+}
+
+/** Describe a station and its patrol area statuses at the evaluation cutoff. */
+interface ReportStation {
+  station_id: string
+  name: string
+  /** Metro lines the station serves. */
+  line: string[]
+  areas: {
+    area_id: string
+    area_type: AreaType
+    /** Coverage status evaluated at the report's `as_of` timestamp. */
+    coverage_status: 'compliant' | 'overdue'
+  }[]
+}
+
+/** Describe the shift window, staffing figures and coverage consumed from Report API v2.9.0. */
 export interface ReportData extends Pick<
   TrainsUpdate,
   'manning_percent' | 'm1m2_manning_percent' | 'm3m4_manning_percent'
@@ -11,6 +40,8 @@ export interface ReportData extends Pick<
   shift: { start: string; end: string }
   /** Evaluation cutoff as an ISO 8601 timestamp. It can precede the scheduled end. */
   as_of: string
+  stations: ReportStation[]
+  trains: ReportTrain[]
 }
 
 const reportErrorMessages: Partial<Record<number, string>> = {

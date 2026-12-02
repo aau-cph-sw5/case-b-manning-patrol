@@ -1,21 +1,12 @@
-/** Provide a date picker and overview for historical compliance reports. */
+/** Provide a date picker, overview and details for historical compliance reports. */
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { canViewHistoricalData } from '../api/auth'
 import { getReportData, type ReportData } from '../api/reportDataApi'
+import { formatReportManning, formatReportTime } from '../utils/reportFormat'
 import ButtonToDashboard from './Summary/ButtonToDashboard'
 import ButtonToSummary from './ButtonToSummary'
+import ComplianceReportDetails from './ComplianceReportDetails'
 import './ComplianceReport.css'
-
-const shiftTime = new Intl.DateTimeFormat('da-DK', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Europe/Copenhagen',
-})
-
-const manningPercent = new Intl.NumberFormat('da-DK', {
-  style: 'percent',
-  maximumFractionDigits: 1,
-})
 
 type ReportState =
   | { status: 'idle' | 'loading' }
@@ -67,16 +58,9 @@ function useComplianceReport() {
   return { state, load, reset }
 }
 
-/** Format the backend's 0–100 percentage or show that the scope had no running time. */
-function formatManning(percent: number | null): string {
-  return percent === null ? 'Ingen køretid' : manningPercent.format(percent / 100)
-}
-
 /** Show the scheduled shift in Copenhagen time and flag figures cut off before its end. */
 function ReportSummary({ report }: { report: ReportData }) {
-  const start = new Date(report.shift.start)
-  const end = new Date(report.shift.end)
-  const asOf = new Date(report.as_of)
+  const isPartial = Date.parse(report.as_of) < Date.parse(report.shift.end)
 
   return (
     <section className="card compliance-report-result" aria-labelledby="report-overview">
@@ -84,24 +68,24 @@ function ReportSummary({ report }: { report: ReportData }) {
       <dl>
         <dt>Vagtperiode (dansk tid)</dt>
         <dd>
-          <time dateTime={report.shift.start}>{shiftTime.format(start)}</time>
+          <time dateTime={report.shift.start}>{formatReportTime(report.shift.start)}</time>
           {' – '}
-          <time dateTime={report.shift.end}>{shiftTime.format(end)}</time>
+          <time dateTime={report.shift.end}>{formatReportTime(report.shift.end)}</time>
         </dd>
       </dl>
-      {asOf < end && (
+      {isPartial && (
         <p className="compliance-report-partial">
           Tallene dækker kun en del af vagten frem til{' '}
-          <time dateTime={report.as_of}>{shiftTime.format(asOf)}</time>.
+          <time dateTime={report.as_of}>{formatReportTime(report.as_of)}</time>.
         </p>
       )}
       <dl>
         <dt>Bemanding, alle linjer</dt>
-        <dd>{formatManning(report.manning_percent)}</dd>
+        <dd>{formatReportManning(report.manning_percent)}</dd>
         <dt>Bemanding, M1/M2</dt>
-        <dd>{formatManning(report.m1m2_manning_percent)}</dd>
+        <dd>{formatReportManning(report.m1m2_manning_percent)}</dd>
         <dt>Bemanding, M3/M4</dt>
-        <dd>{formatManning(report.m3m4_manning_percent)}</dd>
+        <dd>{formatReportManning(report.m3m4_manning_percent)}</dd>
       </dl>
     </section>
   )
@@ -139,7 +123,12 @@ function ReportPicker() {
       {state.status === 'idle' && <p>Vælg vagtens startdato i dansk tid.</p>}
       {state.status === 'loading' && <p role="status">Henter rapport…</p>}
       {state.status === 'error' && <p role="alert">{state.message}</p>}
-      {state.status === 'ready' && <ReportSummary report={state.report} />}
+      {state.status === 'ready' && (
+        <>
+          <ReportSummary report={state.report} />
+          <ComplianceReportDetails report={state.report} />
+        </>
+      )}
     </>
   )
 }
