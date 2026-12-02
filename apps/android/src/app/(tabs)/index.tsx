@@ -46,7 +46,7 @@ function formatClock(timestamp: number): string {
  * countdowns and the urgency order stay current between stream events.
  */
 export default function Index() {
-  const scannerMode = process.env.EXPO_PUBLIC_BEACON_MODE ?? "random";
+  const scannerMode = process.env.EXPO_PUBLIC_BEACON_MODE ?? "fixture";
   const scanner = useMemo(
     () =>
       scannerMode === "fixture"
