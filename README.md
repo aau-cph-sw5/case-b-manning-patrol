@@ -76,14 +76,14 @@ Component-specific notes (simulator, ports, tooling) live in each component's RE
 apps/          deployable frontends: web (dashboard), android (steward app)
 services/      deployable services: api (Python/FastAPI backend)
 contracts/     published interfaces other teams build against, versioned
-docs/adr/      architecture decision records
+docs/          MkDocs documentation site; ADRs in docs/docs/adr/
 ```
 
 Test data is synthetic and lives with the tests. Never anything Metro supplied.
 
 ## Branches
 
-`main` protected, only what has been demonstrated at a review. `staging` integration, should always run. `development` the shared working branch. One feature branch per item, named for it.
+`main` protected, only what has been demonstrated at a review. `dev` is the shared integration branch and the target of every pull request. One feature branch per item, named for it. See [CONTRIBUTING.md](CONTRIBUTING.md) for the working rules.
 
 ## AI assistants
 
