@@ -17,6 +17,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession  # noqa: E402
 
 from src.api.v2.dependencies import get_async_db_session
 from src.api.v2.routers import connection, dashboard_stream, trains_stream
+from src.db.ingest import load_androids
 from src.db.repository.station import get_station_lines, get_stations
 from src.db.repository.train import get_train_lines, get_trains
 from src.main import app
@@ -108,6 +109,10 @@ async def db_engine() -> AsyncGenerator[AsyncEngine]:
     engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all)
+    # Seed the device registry from the shipped data file, so endpoint tests
+    # can send events from the registered mock devices.
+    async with AsyncSession(engine) as session:
+        await load_androids(session)
     yield engine
     await engine.dispose()
 
