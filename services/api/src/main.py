@@ -87,6 +87,11 @@ def start_anonymizer_scheduler() -> AsyncIOScheduler:
 
 
 async def load_presenters() -> tuple[DashboardPresenter, TrainsUpdatePresenter]:
+    """Reload reference data and build the dashboard and trains presenters.
+
+    Replaces stations, trains and lines in the database from the data files
+    and commits, then builds both presenters from the reloaded rows.
+    """
     async with AsyncSession(engine) as session:
         await load_reference_data(session)
         dashboard_presenter = DashboardPresenter(
@@ -96,6 +101,8 @@ async def load_presenters() -> tuple[DashboardPresenter, TrainsUpdatePresenter]:
             await get_trains(session), await get_train_lines(session)
         )
     return dashboard_presenter, trains_update_presenter
+
+
 async def _shutdown(
     scheduler: AsyncIOScheduler,
     coverage_tick: asyncio.Task,
@@ -139,7 +146,6 @@ async def lifespan(app: FastAPI):
     )
     train_manning_service = TrainManningService(builder, TrainManningEvaluator())
     train_manning_broadcaster = SseTrainManningBroadcaster()
-    train_manning_service = TrainManningService(builder, TrainManningEvaluator())
     train_manning_updater = TrainManningUpdater(
         service=train_manning_service,
         publisher=train_manning_broadcaster,
@@ -170,11 +176,7 @@ async def lifespan(app: FastAPI):
     app.state.dashboard_presenter = dashboard_presenter
     app.state.trains_update_presenter = trains_update_presenter
     app.state.shift_schedule = shift_schedule
-    app.state.compliance_reconstructor = ComplianceReconstructor(
-        coverage_service=service,
-        manning_service=train_manning_service,
-        shift_schedule=shift_schedule,
-    )
+    app.state.compliance_reconstructor = compliance_reconstructor
     scheduler = start_anonymizer_scheduler()
 
     yield

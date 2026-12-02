@@ -45,7 +45,7 @@
     },
     "shift_summary_view": {
       "description": "Allows viewing summaries of completed shifts."
-   }
+    },
     "historical_data": {
       "description": "Allows retrieving historical data for all station and train coverage"
     }
