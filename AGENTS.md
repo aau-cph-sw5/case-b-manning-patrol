@@ -9,13 +9,18 @@ Metro "manning/patrol" compliance system: documents that trains are manned >= 70
 
 ```
 contracts/                        versioned interfaces other teams build against
-docs/adr/                         architecture decision records
+docs/                             MkDocs site; the ADRs live in docs/docs/adr/
 services/api                       Python 3.13 / FastAPI, uv
 apps/android                       Expo SDK 58 / React Native steward app
 apps/web                           Vite + React 19 + TypeScript dashboard
 ```
 
 ## Global rules
+
+Shared coding and system guidelines for this repository — toolchain, what never
+to commit, code style, branching and commit rules — live in
+[CONTRIBUTING.md](CONTRIBUTING.md) and apply to agents too. The rules below are
+the agent-specific ones:
 
 1. **Use the real toolchain. Never improvise a substitute.** The backend needs
    `uv` — never work around a missing `uv` with pip/venv/`PYTHONPATH=src`; stop
@@ -30,12 +35,10 @@ apps/web                           Vite + React 19 + TypeScript dashboard
 4. **Never commit:** virtual environments, caches (`__pycache__`,
    `.pytest_cache`, `.ruff_cache`), `requirements.txt`, secrets, or anything
    Metro supplied. This repository is public.
-5. **Match existing style.** Python: ruff, line length 88, double quotes,
-   trailing commas (`uv run ruff format`). No AI-sounding comments.
-6. **Update docs in the same branch as the code.** If a change alters a
+5. **Update docs in the same branch as the code.** If a change alters a
    command, interface, or structure a README/ADR describes, update it in the
    same PR — never "later". Docs lagging merged code is how drift starts.
-7. **Dev servers belong to humans too.** An occupied port is probably a
+6. **Dev servers belong to humans too.** An occupied port is probably a
    human's server: verify against it; never kill processes you did not start.
    Leave dev servers running when your turn ends.
 
@@ -145,14 +148,14 @@ or function from its doc comment without reading the body.
 
 - `contracts/` are published, versioned interfaces. Other teams build against
   them: add `v2/`, never edit a published version in place.
-- `docs/adr/` ADRs are immutable: supersede with a new numbered ADR linking
-  what it replaces. Only the Status field may change
+- ADRs in `docs/docs/adr/` are immutable: supersede with a new numbered ADR
+  linking what it replaces. Only the Status field may change
   (Proposed -> Accepted -> Superseded).
 
 ## Branches and commits
 
-- `main` protected (demonstrated work only); `development` is integration; one
-  feature branch per backlog item (e.g. `feature/met-b-004-...`).
-- Commit messages: short imperative summary, body explaining why. Scope
-  commits to your task's files.
-- Never push to `main` or force-push shared branches.
+Follow the branching and commit rules in [CONTRIBUTING.md](CONTRIBUTING.md):
+`main` is protected, `dev` is the integration branch all PRs target, and there
+is one branch per backlog item, named after it. Commit messages are a short
+imperative summary plus a body explaining why; scope commits to your task's
+files; never push to `main` or force-push shared branches.
