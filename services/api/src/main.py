@@ -22,6 +22,7 @@ from src.db.repository.train import get_train_lines, get_trains
 from src.services.anonymizer import anonymize_old_records
 from src.services.compliance.reconstruction import ComplianceReconstructor
 from src.services.event_store.event_producer import (
+    AndroidIdNotFoundError,
     EventValidationError,
     TargetEventNotFoundError,
 )
@@ -102,8 +103,11 @@ async def _shutdown(
 async def lifespan(app: FastAPI):
     """Set up the database and pipelines; stop them on exit.
 
-    Creates tables, reloads reference data, computes coverage and manning once,
-    starts the clock ticks and puts everything on ``app.state`` for the routers.
+    Creates missing tables, reloads stations, trains and registered Android
+    devices from the data files, computes coverage and train manning once and
+    starts a 5-second clock tick for each. The updaters, SSE broadcasters and
+    presenters are put on ``app.state`` for the dashboard and trains stream
+    routers.
     """
     await init_db()
     async with AsyncSession(engine) as session:
@@ -221,6 +225,18 @@ async def target_event_not_found_exception_handler(
     error: TargetEventNotFoundError,
 ) -> JSONResponse:
     """Answer 404 when an adjustment targets an unknown event."""
+    return JSONResponse(
+        status_code=404,
+        content={"code": "404", "message": str(error)},
+    )
+
+
+@app.exception_handler(AndroidIdNotFoundError)
+async def android_id_not_found_exception_handler(
+    _: Request,
+    error: AndroidIdNotFoundError,
+) -> JSONResponse:
+    """Answer 404 when the device that sent an event is not registered."""
     return JSONResponse(
         status_code=404,
         content={"code": "404", "message": str(error)},

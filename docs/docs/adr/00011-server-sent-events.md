@@ -1,6 +1,6 @@
 # ADR 0011. Server-sent events for live compliance updates and steward alerts.
 
-**Status:** Superseded by [ADR 0012](0012-train-manning-stream:md)
+**Status:** Superseded by [ADR 0012](0012-train-manning-stream.md)
 
 **Date:** 2026-10-19
 
