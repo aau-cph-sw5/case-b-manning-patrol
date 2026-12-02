@@ -40,14 +40,14 @@ from src.services.station_coverage.coverage_window import (
 )
 
 STATION_BEACONS = {
-    "STN-2": UUID("550e8400-e29b-41d4-a716-000000000002"),
-    "STN-3": UUID("550e8400-e29b-41d4-a716-000000000003"),
-    "STN-4": UUID("550e8400-e29b-41d4-a716-000000000004"),
+    "STN-2": UUID("660e8400-e29b-41d4-a716-446655440002"),
+    "STN-3": UUID("660e8400-e29b-41d4-a716-446655440003"),
+    "STN-4": UUID("660e8400-e29b-41d4-a716-446655440004"),
 }
 
 
 def at(hour: int, minute: int, second: int) -> datetime:
-    return datetime(2026, 5, 30, hour, minute, second, tzinfo=UTC)
+    return datetime(2026, 11, 27, hour, minute, second, tzinfo=UTC)
 
 
 # The updater always passes a shift start, and only then are events after now

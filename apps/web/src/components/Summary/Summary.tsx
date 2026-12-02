@@ -1,14 +1,16 @@
+/** Provide the shift summary page and navigation to related views. */
 import './Summary.css'
 import { useState } from 'react'
+import ButtonToComplianceReport from '../ButtonToComplianceReport.tsx'
 import ButtonToDashboard from './ButtonToDashboard.tsx'
+import BarCharts from './BarCharts.tsx'
 import DateSelector from './DateSelector.tsx'
 import EditButton from './EditButton.tsx'
 import ShiftDetails from './ShiftDetails.tsx'
 
-//const summary should be replaced with backend data
 import TrainManningPies from './TrainManningPies.tsx'
 
-/** Shift summary page: train manning pies on the left, station statistics on the right. */
+/** Render shift details for the selected date and link to role-appropriate views. */
 export default function Summary() {
   const today = new Date().toISOString().slice(0, 10)
   const [selectedDate, setSelectedDate] = useState(today)
@@ -16,7 +18,7 @@ export default function Summary() {
   const summary = {
   shift_started_at: `${selectedDate} kl. 00.00`,
   shift_finished_at: `${selectedDate} kl. 06.00`,
-  report_generated_at: 'genereret nu',
+  report_generated_at: 'Genereret nu',
 }
 
   return (
@@ -25,7 +27,10 @@ export default function Summary() {
         <div className="brand">
           <span className="logo">METRO</span>
         </div>
-        <ButtonToDashboard />
+        <nav className="topbar-right" aria-label="Visninger">
+          <ButtonToComplianceReport />
+          <ButtonToDashboard />
+        </nav>
         <DateSelector
           value={selectedDate}
           maxDate={today}
@@ -36,23 +41,21 @@ export default function Summary() {
           onToggle={() => setEditing((current) => !current)}
         />
       </header>
+      <ShiftDetails
+          shiftDate={selectedDate}
+          startedAt={summary.shift_started_at}
+          finishedAt={summary.shift_finished_at}
+          reportGeneratedAt={summary.report_generated_at}
+      />
       {editing && (
         <p className="edit-mode-notice" role="status">
           Redigeringstilstand
         </p>
       )}
-      <main className="summary-content">
-        <ShiftDetails
-          shiftDate={selectedDate}
-          startedAt={summary.shift_started_at}
-          finishedAt={summary.shift_finished_at}
-          reportGeneratedAt={summary.report_generated_at}
-        />
+      <section className="summary-stations">
+        <BarCharts shiftDate={selectedDate} />
         <TrainManningPies />
-        <section className="summary-stations">
-          {/* Date picker and the "Overskrevet station bemandelse" bar chart belong here (separate issue) */}
-        </section>
-      </main>
+      </section>
     </div>
   )
 }

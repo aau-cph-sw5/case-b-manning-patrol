@@ -32,7 +32,7 @@ from src.services.hash_chain.chain_verifier import (
     ChainVerifier,
 )
 
-STEWARD = UUID("660e8400-e29b-41d4-a716-446655440001")
+STEWARD = UUID("880e8400-e29b-41d4-a716-446655440001")
 BEACON = UUID("550e8400-e29b-41d4-a716-000000000002")
 DEVICE_AT = datetime(2026, 5, 30, 3, 0, tzinfo=UTC)
 
