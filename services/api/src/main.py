@@ -118,24 +118,13 @@ async def _shutdown(
     await engine.dispose()
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Set up the database and pipelines; stop them on exit.
-
-    Creates tables, reloads reference data, computes coverage and manning once,
-    starts the clock ticks and puts everything on ``app.state`` for the routers.
-    """
-    await init_db()
-    async with AsyncSession(engine) as session:
-        await load_reference_data(session)
-        dashboard_presenter, trains_update_presenter = await initialize_presenters(
-            session
-        )
-
-        at_risk_threshold_broadcaster = AtRiskThresholdBroadcaster(
-            current_minutes=await ConfigService(session).get_at_risk_threshold_minutes()
-        )
-
+async def _start_monitoring_services(
+    app: FastAPI,
+    dashboard_presenter: DashboardPresenter,
+    trains_update_presenter: TrainsUpdatePresenter,
+    at_risk_threshold_broadcaster: AtRiskThresholdBroadcaster,
+) -> tuple[AsyncIOScheduler, asyncio.Task, asyncio.Task]:
+    """Create, initialize, and expose the coverage and manning services."""
     builder = IntervalBuilder()
     rule = CoverageWindow(
         time_until_next_needed_patrol=TIME_UNTIL_NEXT_NEEDED_PATROL,
@@ -190,7 +179,33 @@ async def lifespan(app: FastAPI):
     app.state.shift_schedule = shift_schedule
     app.state.compliance_reconstructor = compliance_reconstructor
     scheduler = start_anonymizer_scheduler()
+    return scheduler, coverage_tick, train_manning_tick
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Set up the database and pipelines; stop them on exit.
+
+    Creates tables, reloads reference data, computes coverage and manning once,
+    starts the clock ticks and puts everything on ``app.state`` for the routers.
+    """
+    await init_db()
+    async with AsyncSession(engine) as session:
+        await load_reference_data(session)
+        dashboard_presenter, trains_update_presenter = await initialize_presenters(
+            session
+        )
+
+        at_risk_threshold_broadcaster = AtRiskThresholdBroadcaster(
+            current_minutes=await ConfigService(session).get_at_risk_threshold_minutes()
+        )
+
+    scheduler, coverage_tick, train_manning_tick = await _start_monitoring_services(
+        app,
+        dashboard_presenter,
+        trains_update_presenter,
+        at_risk_threshold_broadcaster,
+    )
     yield
     await _shutdown(scheduler, coverage_tick, train_manning_tick)
 
