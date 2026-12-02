@@ -10,6 +10,7 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from src.api.v2.schemas.adjustment import CorrectedFact
 from src.db.models import Adjustment, Event, Line, Train, TrainLine
 from src.domain.event import EventType
 from src.services.shared.event_log import EventLog
@@ -76,21 +77,18 @@ async def add_event(
 
 
 async def add_correction(
-    session: AsyncSession,
-    target_event_id: UUID,
-    event_type: EventType,
-    beacon_id: UUID,
-    occurred_at: datetime,
+    session: AsyncSession, target_event_id: UUID, fact: CorrectedFact
 ) -> None:
+    """Store an adjustment replacing the target event with ``fact``."""
     session.add(
         Adjustment(
             adjustment_id=uuid4(),
             target_event_id=target_event_id,
-            server_timestamp=occurred_at,
+            server_timestamp=fact.occurred_at,
             source="test",
-            corrected_fact_type=event_type,
-            corrected_beacon_id=beacon_id,
-            corrected_occured_at=occurred_at,
+            corrected_fact_type=fact.fact_type,
+            corrected_beacon_id=fact.beacon_id,
+            corrected_occured_at=fact.occurred_at,
         )
     )
     await session.commit()
@@ -145,7 +143,11 @@ async def test_corrected_disconnect_time_changes_the_manned_time(session):
         session, EventType.DISCONNECT_EVENT, BEACON_ID, T0 + timedelta(minutes=5)
     )
     await add_correction(
-        session, early_disconnect, EventType.DISCONNECT_EVENT, BEACON_ID, T1
+        session,
+        early_disconnect,
+        CorrectedFact(
+            fact_type=EventType.DISCONNECT_EVENT, beacon_id=BEACON_ID, occurred_at=T1
+        ),
     )
 
     reports = await make_service().compute_manning_reports(
@@ -159,7 +161,13 @@ async def test_connect_corrected_to_the_train_beacon_mans_the_train(session):
     wrong_beacon = await add_event(
         session, EventType.CONNECT_EVENT, OTHER_BEACON_ID, T0
     )
-    await add_correction(session, wrong_beacon, EventType.CONNECT_EVENT, BEACON_ID, T0)
+    await add_correction(
+        session,
+        wrong_beacon,
+        CorrectedFact(
+            fact_type=EventType.CONNECT_EVENT, beacon_id=BEACON_ID, occurred_at=T0
+        ),
+    )
 
     reports = await make_service().compute_manning_reports(
         session, now=T1, shift_start_time=T0

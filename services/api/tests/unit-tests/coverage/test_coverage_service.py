@@ -9,6 +9,7 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from src.api.v2.schemas.adjustment import CorrectedFact
 from src.db.models import Adjustment, Event, PatrolArea, Station
 from src.domain.coverage import CoverageStatus, StationCoverageReport
 from src.domain.event import EventType
@@ -95,21 +96,18 @@ def event(event_type: EventType, beacon_id: UUID, at: datetime) -> Event:
 
 
 async def add_correction(
-    session: AsyncSession,
-    target_event_id: UUID,
-    event_type: EventType,
-    beacon_id: UUID,
-    occurred_at: datetime,
+    session: AsyncSession, target_event_id: UUID, fact: CorrectedFact
 ) -> None:
+    """Store an adjustment replacing the target event with ``fact``."""
     session.add(
         Adjustment(
             adjustment_id=uuid4(),
             target_event_id=target_event_id,
-            server_timestamp=occurred_at,
+            server_timestamp=fact.occurred_at,
             source="test",
-            corrected_fact_type=event_type,
-            corrected_beacon_id=beacon_id,
-            corrected_occured_at=occurred_at,
+            corrected_fact_type=fact.fact_type,
+            corrected_beacon_id=fact.beacon_id,
+            corrected_occured_at=fact.occurred_at,
         )
     )
     await session.commit()
@@ -240,7 +238,10 @@ async def test_visit_corrected_to_an_area_beacon_covers_that_area(service, sessi
         event_id = wrong_beacon.event_id
         session.add(wrong_beacon)
         await session.commit()
-        await add_correction(session, event_id, event_type, A_PLATFORM_BEACON, at)
+        fact = CorrectedFact(
+            fact_type=event_type, beacon_id=A_PLATFORM_BEACON, occurred_at=at
+        )
+        await add_correction(session, event_id, fact)
 
     reports = await service.compute_coverage_reports(session, NOW)
 

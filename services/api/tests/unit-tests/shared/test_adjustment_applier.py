@@ -2,11 +2,13 @@
 
 import logging
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 
-from src.domain.event import AdjustmentRecord, EventRecord, EventType
+from src.domain.adjustment import AdjustmentRecord
+from src.domain.event import EventRecord, EventType
 from src.services.shared.adjustment_applier import AdjustmentApplier
 from src.services.shared.interval_builder import IntervalBuilder
 
@@ -17,6 +19,7 @@ TRAIN_50 = UUID("550e8400-e29b-41d4-a716-000000000050")
 
 T0 = datetime(2026, 5, 30, 3, 0, tzinfo=UTC)
 RECORDED = T0 + timedelta(days=1)
+RECORDED_LATER = RECORDED + timedelta(minutes=1)
 
 
 def at(seconds: int) -> datetime:
@@ -42,19 +45,18 @@ def adjustment(
     event_type: EventType,
     seconds: int,
     target_event_id: UUID | None = None,
-    beacon_id: UUID | None = STATION_2,
-    steward_ref: UUID | None = None,
-    recorded_after: int = 0,
+    **overrides: Any,
 ) -> AdjustmentRecord:
-    return AdjustmentRecord(
-        adjustment_id=uuid4(),
-        target_event_id=target_event_id,
-        steward_ref=steward_ref,
-        event_type=event_type,
-        beacon_id=beacon_id,
-        occurred_at=at(seconds),
-        server_timestamp=RECORDED + timedelta(seconds=recorded_after),
-    )
+    fields: dict[str, Any] = {
+        "adjustment_id": uuid4(),
+        "target_event_id": target_event_id,
+        "steward_ref": None,
+        "event_type": event_type,
+        "beacon_id": STATION_2,
+        "occurred_at": at(seconds),
+        "server_timestamp": RECORDED,
+    }
+    return AdjustmentRecord(**(fields | overrides))
 
 
 def by_id(records: list[EventRecord]) -> dict[UUID, EventRecord]:
@@ -87,7 +89,7 @@ def test_correction_replaces_the_time_of_the_target_event(applier):
 
 def test_correction_replaces_the_beacon_of_the_target_event(applier):
     connect = event(EventType.CONNECT_EVENT, 0)
-    fix = adjustment(EventType.CONNECT_EVENT, 0, connect.event_id, TRAIN_50)
+    fix = adjustment(EventType.CONNECT_EVENT, 0, connect.event_id, beacon_id=TRAIN_50)
 
     corrected = by_id(applier.apply([connect], [fix]))[connect.event_id]
 
@@ -153,7 +155,10 @@ def test_untargeted_adjustment_without_steward_is_skipped(applier, caplog):
 def test_latest_recorded_correction_wins(applier):
     disconnect = event(EventType.DISCONNECT_EVENT, 30)
     later = adjustment(
-        EventType.DISCONNECT_EVENT, 900, disconnect.event_id, recorded_after=60
+        EventType.DISCONNECT_EVENT,
+        900,
+        disconnect.event_id,
+        server_timestamp=RECORDED_LATER,
     )
     earlier = adjustment(EventType.DISCONNECT_EVENT, 600, disconnect.event_id)
 
@@ -166,7 +171,10 @@ def test_correction_of_a_correction_changes_the_original_event(applier):
     disconnect = event(EventType.DISCONNECT_EVENT, 30)
     first = adjustment(EventType.DISCONNECT_EVENT, 600, disconnect.event_id)
     second = adjustment(
-        EventType.DISCONNECT_EVENT, 900, first.adjustment_id, recorded_after=60
+        EventType.DISCONNECT_EVENT,
+        900,
+        first.adjustment_id,
+        server_timestamp=RECORDED_LATER,
     )
 
     result = by_id(applier.apply([disconnect], [second, first]))
@@ -178,7 +186,10 @@ def test_correction_of_a_correction_changes_the_original_event(applier):
 def test_correction_of_an_added_event_changes_the_added_event(applier):
     added = adjustment(EventType.CONNECT_EVENT, 0, steward_ref=STEWARD_1)
     fix = adjustment(
-        EventType.CONNECT_EVENT, 120, added.adjustment_id, recorded_after=60
+        EventType.CONNECT_EVENT,
+        120,
+        added.adjustment_id,
+        server_timestamp=RECORDED_LATER,
     )
 
     result = by_id(applier.apply([], [added, fix]))
@@ -198,7 +209,10 @@ def test_correction_of_a_skipped_adjustment_is_skipped(applier):
     connect = event(EventType.CONNECT_EVENT, 0)
     orphan = adjustment(EventType.CONNECT_EVENT, 60, target_event_id=uuid4())
     fix = adjustment(
-        EventType.CONNECT_EVENT, 120, orphan.adjustment_id, recorded_after=60
+        EventType.CONNECT_EVENT,
+        120,
+        orphan.adjustment_id,
+        server_timestamp=RECORDED_LATER,
     )
 
     assert applier.apply([connect], [orphan, fix]) == [connect]

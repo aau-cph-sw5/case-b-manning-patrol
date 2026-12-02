@@ -3,7 +3,8 @@ from uuid import UUID
 
 from src.db.models.adjustment import Adjustment
 from src.db.models.event import Event
-from src.domain.event import AdjustmentRecord, EventRecord, EventType
+from src.domain.adjustment import AdjustmentRecord
+from src.domain.event import EventRecord, EventType
 from src.services.shared.event_record_mapper import EventRecordMapper
 
 EVENT_ID = UUID("10000000-0000-0000-0000-000000000001")

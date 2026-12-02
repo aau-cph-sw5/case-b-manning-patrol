@@ -9,7 +9,8 @@ from src.db.models.adjustment import Adjustment
 from src.db.repository.adjustment import get_adjustment_android_ids, get_adjustments
 from src.db.repository.event import get_events
 from src.db.repository.steward_shift_identity import find_steward_ref
-from src.domain.event import AdjustmentRecord, EventRecord
+from src.domain.adjustment import AdjustmentRecord
+from src.domain.event import EventRecord
 from src.services.shared.adjustment_applier import AdjustmentApplier
 from src.services.shared.event_record_mapper import EventRecordMapper
 from src.services.shared.shift_schedule import ShiftSchedule

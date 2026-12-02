@@ -4,7 +4,8 @@ from uuid import UUID
 
 from src.db.models.adjustment import Adjustment
 from src.db.models.event import Event
-from src.domain.event import AdjustmentRecord, EventRecord
+from src.domain.adjustment import AdjustmentRecord
+from src.domain.event import EventRecord
 
 
 class EventRecordMapper:

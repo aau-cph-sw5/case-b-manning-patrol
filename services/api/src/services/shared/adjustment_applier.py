@@ -4,7 +4,8 @@ import logging
 from dataclasses import replace
 from uuid import UUID
 
-from src.domain.event import AdjustmentRecord, EventRecord
+from src.domain.adjustment import AdjustmentRecord
+from src.domain.event import EventRecord
 
 logger = logging.getLogger(__name__)
 
