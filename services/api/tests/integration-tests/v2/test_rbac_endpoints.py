@@ -19,7 +19,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from src.db.ingest import load_stations
 from src.main import app
 
-ANDROID_ID = "660e8400-e29b-41d4-a716-446655440001"
+ANDROID_ID = "880e8400-e29b-41d4-a716-446655440001"
 OTHER_ANDROID_ID = "11111111-2222-3333-4444-555555555555"
 BEACON_ID = "550e8400-e29b-41d4-a716-446655440000"
 TIMESTAMP = "2026-09-21T10:00:00+00:00"
@@ -62,6 +62,7 @@ ANDROID_REST_CALLS = [
 
 WEB_REST_CALLS = [
     ("GET", "/api/v2/coverage/at-risk-count", None),
+    ("GET", "/api/v2/coverage/summary", None),
     ("GET", "/api/v2/config/at-risk-threshold", None),
     ("POST", "/api/v2/config/at-risk-threshold", {"at_risk_threshold_minutes": 15}),
 ]
