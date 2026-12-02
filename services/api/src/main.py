@@ -91,10 +91,7 @@ def start_anonymizer_scheduler() -> AsyncIOScheduler:
 async def initialize_presenters(
     session: AsyncSession,
 ) -> tuple[DashboardPresenter, TrainsUpdatePresenter]:
-    """
-    Added this function to wrap some parameters for ``lifespan``, as CodeScene
-    does not allow methods with more than 69 lines. Purely workaround.
-    """
+    """Build dashboard and train presenters from reference data."""
     return (
         DashboardPresenter(
             await get_stations(session),
@@ -119,7 +116,6 @@ async def _shutdown(
     await engine.dispose()
 
 
-<<<<<<< HEAD
 async def _start_monitoring_services(
     app: FastAPI,
     dashboard_presenter: DashboardPresenter,
@@ -127,29 +123,6 @@ async def _start_monitoring_services(
     at_risk_threshold_broadcaster: AtRiskThresholdBroadcaster,
 ) -> tuple[AsyncIOScheduler, asyncio.Task, asyncio.Task]:
     """Create, initialize, and expose the coverage and manning services."""
-=======
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Set up the database and pipelines; stop them on exit.
-
-    Creates missing tables, reloads stations, trains and registered Android
-    devices from the data files, computes coverage and train manning once and
-    starts a 5-second clock tick for each. The updaters, SSE broadcasters and
-    presenters are put on ``app.state`` for the dashboard and trains stream
-    routers.
-    """
-    await init_db()
-    async with AsyncSession(engine) as session:
-        await load_reference_data(session)
-        dashboard_presenter, trains_update_presenter = await initialize_presenters(
-            session
-        )
-
-        at_risk_threshold_broadcaster = AtRiskThresholdBroadcaster(
-            current_minutes=await ConfigService(session).get_at_risk_threshold_minutes()
-        )
-
->>>>>>> 6896cfeed7b359a4f118bccebb849ec7953125fd
     builder = IntervalBuilder()
     rule = CoverageWindow(
         time_until_next_needed_patrol=TIME_UNTIL_NEXT_NEEDED_PATROL,
@@ -211,8 +184,11 @@ async def lifespan(app: FastAPI):
 async def lifespan(app: FastAPI):
     """Set up the database and pipelines; stop them on exit.
 
-    Creates tables, reloads reference data, computes coverage and manning once,
-    starts the clock ticks and puts everything on ``app.state`` for the routers.
+    Creates missing tables, reloads stations, trains and registered Android
+    devices from the data files, computes coverage and train manning once and
+    starts a 5-second clock tick for each. The updaters, SSE broadcasters and
+    presenters are put on ``app.state`` for the dashboard and trains stream
+    routers.
     """
     await init_db()
     async with AsyncSession(engine) as session:
