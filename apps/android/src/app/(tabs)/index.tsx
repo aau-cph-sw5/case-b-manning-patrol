@@ -13,7 +13,11 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Station, { StationListHeader } from "@/components/Station";
 import { SessionSlider } from "@/components/SessionSlider";
 import TopNavBar from "@/components/TopNavBar";
-import { MOCK_ANDROID_ID, MOCK_BEACON_IDS } from "@/fixtures/mockBeacons";
+import {
+  MOCK_ANDROID_ID,
+  MOCK_BEACON_IDS,
+  MOCK_TRAIN_BEACON_IDS,
+} from "@/fixtures/mockBeacons";
 import { useBeaconScanner } from "@/hooks/useBeaconScanner";
 import { useNow } from "@/hooks/useNow";
 import { usePatrolSession } from "@/hooks/usePatrolSession";
@@ -57,7 +61,9 @@ export default function Index() {
           )
         : createMockBeaconScanner({
             android_id: MOCK_ANDROID_ID,
-            beacon_ids: MOCK_BEACON_IDS,
+            // Station beacons patrol the stations; train beacons man the
+            // trains, so the web dashboard's train card moves too.
+            beacon_ids: [...MOCK_BEACON_IDS, ...MOCK_TRAIN_BEACON_IDS],
           }),
     [scannerMode],
   );

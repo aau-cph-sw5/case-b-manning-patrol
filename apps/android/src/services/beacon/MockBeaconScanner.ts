@@ -9,6 +9,7 @@ import type { BeaconConnectionEvent, BeaconEventKind } from "@/types/beacon";
 import {
   MOCK_BEACON_IDS,
   MOCK_CONCOURSE_BEACON_IDS,
+  MOCK_TRAIN_BEACON_IDS,
 } from "@/fixtures/mockBeacons";
 import type { BeaconScanner } from "@/types/BeaconScanner";
 
@@ -21,11 +22,13 @@ export type FixtureReplayEvent = {
 
 /**
  * The first pass resets every dashboard timer together. Later passes simulate
- * a steward moving through one station at a time.
+ * a steward moving through one station at a time while about 8 of the 12 trains
+ * stay manned all round and the rest shuttle in and out.
  *
- * All station pairs are connected together at demo start and disconnected
- * together after four simulated minutes. With the default speed of 10, the
- * complete dashboard replay takes about 24 seconds.
+ * All station pairs and every train beacon are connected together at demo
+ * start and disconnected together after four simulated minutes, so the train
+ * manning card resets along with the station timers. With the default speed of
+ * 10, the complete dashboard replay takes about 24 seconds.
  */
 const ALL_STATION_BEACONS = MOCK_BEACON_IDS.map(
   (platformBeacon, index) => ({
@@ -34,30 +37,79 @@ const ALL_STATION_BEACONS = MOCK_BEACON_IDS.map(
   }),
 );
 
-export const INITIAL_RESET_EVENTS: readonly FixtureReplayEvent[] =
-  ALL_STATION_BEACONS.flatMap(({ platformBeacon, concourseBeacon }) => [
-    { event: "CONNECTED", beacon_id: platformBeacon, offsetMs: 0 },
-    { event: "CONNECTED", beacon_id: concourseBeacon, offsetMs: 0 },
-    { event: "DISCONNECTED", beacon_id: platformBeacon, offsetMs: 240_000 },
-    { event: "DISCONNECTED", beacon_id: concourseBeacon, offsetMs: 240_000 },
-  ]);
+export const INITIAL_RESET_EVENTS: readonly FixtureReplayEvent[] = [
+  ...ALL_STATION_BEACONS.flatMap(({ platformBeacon, concourseBeacon }) => [
+    connectAt(platformBeacon, 0),
+    connectAt(concourseBeacon, 0),
+    disconnectAt(platformBeacon, 240_000),
+    disconnectAt(concourseBeacon, 240_000),
+  ]),
+  ...MOCK_TRAIN_BEACON_IDS.flatMap((trainBeacon) => [
+    connectAt(trainBeacon, 0),
+    disconnectAt(trainBeacon, 240_000),
+  ]),
+];
 
 // At the documented 10x demo speed this is 24 real seconds, exceeding the
 // concourse qualification threshold of 20 seconds.
 const PATROL_VISIT_DURATION_MS = 240_000;
 const PATROL_TRAVEL_INTERVAL_MS = 300_000;
 
-export const PATROL_REPLAY_EVENTS: readonly FixtureReplayEvent[] =
-  ALL_STATION_BEACONS.flatMap(({ platformBeacon, concourseBeacon }, index) => {
+// One station patrol round lasts this many simulated ms: the last station
+// departs after (41 - 1) travel intervals plus one visit.
+const STATION_ROUND_MS =
+  (ALL_STATION_BEACONS.length - 1) * PATROL_TRAVEL_INTERVAL_MS + PATROL_VISIT_DURATION_MS;
+
+// During each patrol round, about 70% of the fleet (8 of 12) is on duty for the
+// whole round while the remaining trains shuttle in and out one at a time, so
+// the train card reads about 8/12 manned almost all the time — close to the 70%
+// manning target — instead of all 12 at once. Every departure still fits inside
+// the station round, so the round pacing is unchanged.
+const CORE_TRAIN_COUNT = Math.round(MOCK_TRAIN_BEACON_IDS.length * 0.7);
+const SHUTTLE_TRAIN_VISIT_MS = Math.floor(STATION_ROUND_MS / 8);
+
+export const PATROL_REPLAY_EVENTS: readonly FixtureReplayEvent[] = [
+  ...ALL_STATION_BEACONS.flatMap(({ platformBeacon, concourseBeacon }, index) => {
     const arrival = index * PATROL_TRAVEL_INTERVAL_MS;
     const departure = arrival + PATROL_VISIT_DURATION_MS;
     return [
-      { event: "CONNECTED", beacon_id: platformBeacon, offsetMs: arrival },
-      { event: "CONNECTED", beacon_id: concourseBeacon, offsetMs: arrival },
-      { event: "DISCONNECTED", beacon_id: platformBeacon, offsetMs: departure },
-      { event: "DISCONNECTED", beacon_id: concourseBeacon, offsetMs: departure },
+      connectAt(platformBeacon, arrival),
+      connectAt(concourseBeacon, arrival),
+      disconnectAt(platformBeacon, departure),
+      disconnectAt(concourseBeacon, departure),
     ];
-  });
+  }),
+  // Core trains are on duty for the whole round; shuttle trains each make one
+  // short visit in their own quarter of the round.
+  ...MOCK_TRAIN_BEACON_IDS.flatMap((trainBeacon, index) => {
+    if (index < CORE_TRAIN_COUNT) {
+      return [
+        connectAt(trainBeacon, 0),
+        disconnectAt(trainBeacon, STATION_ROUND_MS),
+      ];
+    }
+    const shuttle = index - CORE_TRAIN_COUNT;
+    const shuttleCount = MOCK_TRAIN_BEACON_IDS.length - CORE_TRAIN_COUNT;
+    const arrival = Math.floor(
+      (STATION_ROUND_MS * (shuttle + 0.5)) / shuttleCount,
+    );
+    const departure = Math.min(arrival + SHUTTLE_TRAIN_VISIT_MS, STATION_ROUND_MS);
+    return [
+      connectAt(trainBeacon, arrival),
+      disconnectAt(trainBeacon, departure),
+    ];
+  }),
+];
+
+/** Build one CONNECTED fixture event, keeping the literal event type. */
+function connectAt(beacon_id: string, offsetMs: number): FixtureReplayEvent {
+  return { event: "CONNECTED", beacon_id, offsetMs };
+}
+
+/** Build one DISCONNECTED fixture event, keeping the literal event type. */
+function disconnectAt(beacon_id: string, offsetMs: number): FixtureReplayEvent {
+  return { event: "DISCONNECTED", beacon_id, offsetMs };
+}
 
 /** Backwards-compatible name for the initial full-station reset timeline. */
 export const FIXTURE_REPLAY_EVENTS = INITIAL_RESET_EVENTS;
