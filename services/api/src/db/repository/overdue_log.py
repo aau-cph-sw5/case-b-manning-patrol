@@ -46,6 +46,25 @@ async def append_entries(
     await session.commit()
 
 
+async def overdue_onsets(
+    session: AsyncSession, start: datetime, end: datetime
+) -> list[timedelta]:
+    """Return how far into the shift each overdue episode began.
+
+    The onset is ``overdue_at - start`` for every DETECTED episode whose
+    ``overdue_at`` falls in ``[start, end)``; every episode has a DETECTED
+    row whether it is still open or already cleared.
+    """
+    result = await session.exec(
+        select(OverdueLogEntry).where(
+            OverdueLogEntry.entry_type == "DETECTED",
+            OverdueLogEntry.overdue_at >= start,
+            OverdueLogEntry.overdue_at < end,
+        )
+    )
+    return [row.overdue_at - start for row in result.all()]
+
+
 def _to_row(entry: OverdueDetected | OverdueCleared) -> OverdueLogEntry:
     if isinstance(entry, OverdueDetected):
         return OverdueLogEntry(
