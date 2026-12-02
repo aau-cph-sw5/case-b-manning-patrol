@@ -123,7 +123,9 @@ placeholder for the real BLE scanner; until it lands, the mock below is swapped 
 behind the same interface.
 
 Until real BLE scanning lands, `MockBeaconScanner` simulates a steward walking past the
-beacon ids from the backend reference data: connect, hold, disconnect, next beacon. It involves
+station and train beacon ids from the backend reference data (`fixtures/mockBeacons.ts`):
+connect, hold, disconnect, next beacon. Station beacons drive coverage; train beacons man
+the trains, so the web dashboard's train card moves too. It involves
 no Bluetooth, so it runs in Expo Go and on the emulator. Real BLE scanning is the same
 interface on a development build on a physical device.
 
@@ -133,12 +135,14 @@ The random mock forwards confirmed events to the backend
 to replay the deterministic end-to-end timeline. The replay uses the same
 beacon IDs as the backend reference data, rebases timestamps to when scanning
 starts, and sends events through the normal connection API. It connects every
-configured platform and concourse pair at demo start and disconnects them
-together after four simulated minutes, only once. It then repeats a
+configured platform, concourse and train beacon at demo start and disconnects
+them together after four simulated minutes, only once. It then repeats a
 station-by-station patrol route with three simulated minutes at each station
-and one simulated minute between stations. The route holds each station for
-four simulated minutes so the concourse's 20-second qualification threshold is
-met at the default 10x speed. Its default speed is 10x (about 24
+and one simulated minute between stations, while about 70% of the trains are
+on duty all round and the rest shuttle in and out, so the web dashboard's
+train card reads about 8 of 12 manned almost all the time. The route holds each
+station for four simulated minutes so the concourse's 20-second qualification
+threshold is met at the default 10x speed. Its default speed is 10x (about 24
 seconds for the initial reset); change it with
 `EXPO_PUBLIC_FIXTURE_REPLAY_SPEED`.
 
