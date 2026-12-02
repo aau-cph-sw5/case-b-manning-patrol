@@ -39,7 +39,11 @@ async def count_episodes(session: AsyncSession, shift_start: datetime) -> int:
 async def at_risk_onsets(
     session: AsyncSession, shift_start: datetime
 ) -> list[timedelta]:
-    """Return how far into the shift each at-risk episode began."""
+    """Return how far into the shift each at-risk episode for the shift began.
+
+    The onset is ``at_risk_at - shift_start``, the moment the episode crossed
+    the at-risk threshold.
+    """
     result = await session.exec(
         select(AtRiskLogEntry).where(AtRiskLogEntry.shift_start == shift_start)
     )

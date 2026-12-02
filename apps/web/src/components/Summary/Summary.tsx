@@ -1,6 +1,7 @@
 import './Summary.css'
 import { useState } from 'react'
 import ButtonToDashboard from './ButtonToDashboard.tsx'
+import BarCharts from './BarCharts.tsx'
 import DateSelector from './DateSelector.tsx'
 import EditButton from './EditButton.tsx'
 import ShiftDetails from './ShiftDetails.tsx'
@@ -42,33 +43,29 @@ export default function Summary() {
           onToggle={() => setEditing((current) => !current)}
         />
       </header>
+      {summary && (
+        <ShiftDetails
+          shiftDate={summary.shift_date}
+          startedAt={formatDateTime(summary.shift_started_at)}
+          finishedAt={formatDateTime(summary.shift_finished_at)}
+          reportGeneratedAt={formatDateTime(summary.report_generated_at)}
+        />
+      )}
       {editing && (
         <p className="edit-mode-notice" role="status">
           Redigeringstilstand
         </p>
       )}
-      <main className="summary-content">
-        {loading && <p>Henter rapport…</p>}
-        {error && <p role="alert">Kunne ikke hente rapporten: {error}</p>}
-        {summary && (
-          <>
-            <ShiftDetails
-              shiftDate={summary.shift_date}
-              startedAt={formatDateTime(summary.shift_started_at)}
-              finishedAt={formatDateTime(summary.shift_finished_at)}
-              reportGeneratedAt={formatDateTime(summary.report_generated_at)}
-            />
-            <TrainManningPies
-              manningPercent={summary.manning_percent}
-              m1m2ManningPercent={summary.m1m2_manning_percent}
-              m3m4ManningPercent={summary.m3m4_manning_percent}
-            />
-            <section className="summary-stations">
-              {/* Vis summary.overdue_station_events og summary.buckets her */}
-            </section>
-          </>
-        )}
-      </main>
+      {loading && <p>Henter rapport…</p>}
+      {error && <p role="alert">Kunne ikke hente rapporten: {error}</p>}
+      <section className="summary-stations">
+        <BarCharts shiftDate={selectedDate} />
+        <TrainManningPies
+          manningPercent={summary?.manning_percent ?? null}
+          m1m2ManningPercent={summary?.m1m2_manning_percent ?? null}
+          m3m4ManningPercent={summary?.m3m4_manning_percent ?? null}
+        />
+      </section>
     </div>
   )
 }

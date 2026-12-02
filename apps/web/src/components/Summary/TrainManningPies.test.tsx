@@ -30,6 +30,20 @@ function pies() {
   }))
 }
 
+function renderPies(
+  overall: number | null,
+  m1m2: number | null,
+  m3m4: number | null,
+) {
+  render(
+    <TrainManningPies
+      manningPercent={overall}
+      m1m2ManningPercent={m1m2}
+      m3m4ManningPercent={m3m4}
+    />,
+  )
+}
+
 afterEach(() => {
   cleanup()
   vi.resetAllMocks()
@@ -37,13 +51,7 @@ afterEach(() => {
 
 describe('TrainManningPies', () => {
   it('feeds historical overall, M1/M2 and M3/M4 percentages into the right pie', () => {
-    render(
-      <TrainManningPies
-        manningPercent={50}
-        m1m2ManningPercent={80}
-        m3m4ManningPercent={20}
-      />,
-    )
+    renderPies(50, 80, 20)
     expect(pies()).toEqual([
       { title: 'M1M2M3M4', percent: '50', size: '300' },
       { title: 'M1M2', percent: '80', size: '160' },
@@ -52,48 +60,24 @@ describe('TrainManningPies', () => {
   })
 
   it('renders the line badges in route colours', () => {
-    render(
-      <TrainManningPies
-        manningPercent={50}
-        m1m2ManningPercent={80}
-        m3m4ManningPercent={20}
-      />,
-    )
+    renderPies(50, 80, 20)
     const m1 = screen.getAllByText('M1')[0]
     expect(m1.className).toBe('route-badge')
     expect(m1.style.backgroundColor).toBe('rgb(0, 125, 85)')
   })
 
   it('passes null to every pie when there is no running time', () => {
-    render(
-      <TrainManningPies
-        manningPercent={null}
-        m1m2ManningPercent={null}
-        m3m4ManningPercent={null}
-      />,
-    )
+    renderPies(null, null, null)
     expect(pies().map((pie) => pie.percent)).toEqual(['null', 'null', 'null'])
   })
 
   it('passes null only to the group without running time', () => {
-    render(
-      <TrainManningPies
-        manningPercent={50}
-        m1m2ManningPercent={80}
-        m3m4ManningPercent={null}
-      />,
-    )
+    renderPies(50, 80, null)
     expect(pies().map((pie) => pie.percent)).toEqual(['50', '80', 'null'])
   })
 
   it('passes 0 through as 0, not as null', () => {
-    render(
-      <TrainManningPies
-        manningPercent={0}
-        m1m2ManningPercent={0}
-        m3m4ManningPercent={0}
-      />,
-    )
+    renderPies(0, 0, 0)
     expect(pies().map((pie) => pie.percent)).toEqual(['0', '0', '0'])
   })
 })

@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-ANDROID_ID = "660e8400-e29b-41d4-a716-446655440001"
+ANDROID_ID = "880e8400-e29b-41d4-a716-446655440001"
 TIMESTAMP = "2026-09-21T10:00:00+00:00"
 
 

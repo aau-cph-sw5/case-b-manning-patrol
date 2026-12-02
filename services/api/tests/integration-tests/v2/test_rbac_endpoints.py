@@ -14,10 +14,12 @@ import re
 
 import httpx2
 import pytest
+from sqlmodel.ext.asyncio.session import AsyncSession
 
+from src.db.ingest import load_stations
 from src.main import app
 
-ANDROID_ID = "660e8400-e29b-41d4-a716-446655440001"
+ANDROID_ID = "880e8400-e29b-41d4-a716-446655440001"
 OTHER_ANDROID_ID = "11111111-2222-3333-4444-555555555555"
 BEACON_ID = "550e8400-e29b-41d4-a716-446655440000"
 TIMESTAMP = "2026-09-21T10:00:00+00:00"
@@ -60,6 +62,7 @@ ANDROID_REST_CALLS = [
 
 WEB_REST_CALLS = [
     ("GET", "/api/v2/coverage/at-risk-count", None),
+    ("GET", "/api/v2/coverage/summary", None),
     ("GET", "/api/v2/config/at-risk-threshold", None),
     ("POST", "/api/v2/config/at-risk-threshold", {"at_risk_threshold_minutes": 15}),
 ]
@@ -155,6 +158,30 @@ def test_adjustment_requires_permission(client):
 
     allowed = client.post("/api/v2/adjustment", json=ADJUSTMENT, headers=CRO)
     assert allowed.status_code == 201
+
+
+def test_report_data_rejects_anonymous_requests(anon_client):
+    response = anon_client.get("/api/v2/report_data", params={"date": "2020-01-01"})
+    assert response.status_code == 401
+
+
+async def test_only_operations_administrator_can_read_report_data(client, db_engine):
+    """GET /api/v2/report_data is guarded by historical_data, granted to
+    operations_administrator only (permissions.v1.json)."""
+    for headers in (STEWARD, CRO, IT_ADMIN):
+        response = client.get(
+            "/api/v2/report_data", params={"date": "2020-01-01"}, headers=headers
+        )
+        assert response.status_code == 403, headers["Authorization"]
+
+    async with AsyncSession(db_engine) as session:
+        await load_stations(session)
+        await session.commit()
+
+    allowed = client.get(
+        "/api/v2/report_data", params={"date": "2020-01-01"}, headers=OPS_ADMIN
+    )
+    assert allowed.status_code == 200
 
 
 @pytest.mark.parametrize(("method", "path", "body"), ANDROID_REST_CALLS)

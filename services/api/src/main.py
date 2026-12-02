@@ -17,10 +17,12 @@ from slowapi.errors import RateLimitExceeded
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from src.api.limiter import limiter, rate_limit
+from src.api.v2.routers import report_data
 from src.db.repository.train import get_train_lines, get_trains
 from src.services.anonymizer import anonymize_old_records
 from src.services.compliance.reconstruction import ComplianceReconstructor
 from src.services.event_store.event_producer import (
+    AndroidIdNotFoundError,
     EventValidationError,
     TargetEventNotFoundError,
 )
@@ -86,6 +88,11 @@ def start_anonymizer_scheduler() -> AsyncIOScheduler:
 
 
 async def load_presenters() -> tuple[DashboardPresenter, TrainsUpdatePresenter]:
+    """Reload reference data and build the dashboard and trains presenters.
+
+    Replaces stations, trains and lines in the database from the data files
+    and commits, then builds both presenters from the reloaded rows.
+    """
     async with AsyncSession(engine) as session:
         await load_reference_data(session)
         dashboard_presenter = DashboardPresenter(
@@ -97,14 +104,27 @@ async def load_presenters() -> tuple[DashboardPresenter, TrainsUpdatePresenter]:
     return dashboard_presenter, trains_update_presenter
 
 
+async def _shutdown(
+    scheduler: AsyncIOScheduler,
+    coverage_tick: asyncio.Task,
+    train_manning_tick: asyncio.Task,
+) -> None:
+    """Stop the anonymizer scheduler and clock ticks, and dispose the engine."""
+    scheduler.shutdown()
+    coverage_tick.cancel()
+    train_manning_tick.cancel()
+    await engine.dispose()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Set up the database, coverage and train manning pipelines; stop them on exit.
+    """Set up the database and pipelines; stop them on exit.
 
-    Creates missing tables, reloads stations and trains from the data files,
-    computes coverage and train manning once and starts a 5-second clock tick
-    for each. The updaters, SSE broadcasters and presenters are put on
-    ``app.state`` for the dashboard and trains stream routers.
+    Creates missing tables, reloads stations, trains and registered Android
+    devices from the data files, computes coverage and train manning once and
+    starts a 5-second clock tick for each. The updaters, SSE broadcasters and
+    presenters are put on ``app.state`` for the dashboard and trains stream
+    routers.
     """
     await init_db()
     dashboard_presenter, trains_update_presenter = await load_presenters()
@@ -128,8 +148,8 @@ async def lifespan(app: FastAPI):
         clock=lambda: datetime.now(UTC),
         shift_schedule=shift_schedule,
     )
-    train_manning_broadcaster = SseTrainManningBroadcaster()
     train_manning_service = TrainManningService(builder, TrainManningEvaluator())
+    train_manning_broadcaster = SseTrainManningBroadcaster()
     train_manning_updater = TrainManningUpdater(
         service=train_manning_service,
         publisher=train_manning_broadcaster,
@@ -138,6 +158,11 @@ async def lifespan(app: FastAPI):
             clock=lambda: datetime.now(UTC),
             shift_schedule=shift_schedule,
         ),
+    )
+    compliance_reconstructor = ComplianceReconstructor(
+        coverage_service=service,
+        manning_service=train_manning_service,
+        shift_schedule=shift_schedule,
     )
     await coverage_updater.refresh()
     await train_manning_updater.refresh()
@@ -155,18 +180,11 @@ async def lifespan(app: FastAPI):
     app.state.dashboard_presenter = dashboard_presenter
     app.state.trains_update_presenter = trains_update_presenter
     app.state.shift_schedule = shift_schedule
-    app.state.compliance_reconstructor = ComplianceReconstructor(
-        coverage_service=service,
-        manning_service=train_manning_service,
-        shift_schedule=shift_schedule,
-    )
+    app.state.compliance_reconstructor = compliance_reconstructor
     scheduler = start_anonymizer_scheduler()
 
     yield
-    scheduler.shutdown()
-    coverage_tick.cancel()
-    train_manning_tick.cancel()
-    await engine.dispose()
+    await _shutdown(scheduler, coverage_tick, train_manning_tick)
 
 
 app = FastAPI(
@@ -220,6 +238,18 @@ async def target_event_not_found_exception_handler(
     )
 
 
+@app.exception_handler(AndroidIdNotFoundError)
+async def android_id_not_found_exception_handler(
+    _: Request,
+    error: AndroidIdNotFoundError,
+) -> JSONResponse:
+    """Answer 404 when the device that sent an event is not registered."""
+    return JSONResponse(
+        status_code=404,
+        content={"code": "404", "message": str(error)},
+    )
+
+
 @app.exception_handler(RecordBuildError)
 async def record_build_exception_handler(
     _: Request,
@@ -230,6 +260,15 @@ async def record_build_exception_handler(
         status_code=500,
         content={"code": "500", "message": str(error)},
     )
+
+
+@app.exception_handler(report_data.ReportNotAvailableError)
+async def report_not_available_exception_handler(
+    _: Request,
+    error: report_data.ReportNotAvailableError,
+) -> JSONResponse:
+    """Answer 400 when the requested report is unavailable."""
+    return JSONResponse(status_code=400, content={"code": "400", "message": str(error)})
 
 
 @app.exception_handler(RequestValidationError)
@@ -248,6 +287,7 @@ app.include_router(patrol_session.router, prefix=API_PREFIX_V2)
 app.include_router(connection.router, prefix=API_PREFIX_V2)
 app.include_router(trains_stream.router, prefix=API_PREFIX_V2)
 app.include_router(shift_summary.router, prefix=API_PREFIX_V2)
+app.include_router(report_data.router, prefix=API_PREFIX_V2)
 
 
 @app.get("/ping")
