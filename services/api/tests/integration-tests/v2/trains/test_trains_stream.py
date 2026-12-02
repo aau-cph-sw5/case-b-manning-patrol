@@ -10,7 +10,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from src.db.models import Line, StewardShiftIdentity, Train, TrainLine
 
-ANDROID_ID = "660e8400-e29b-41d4-a716-446655440001"
+ANDROID_ID = "880e8400-e29b-41d4-a716-446655440001"
 TRAIN_ID = "770e8400-e29b-41d4-a716-446655440001"
 BEACON_ID = "550e8400-e29b-41d4-a716-446655440000"
 OTHER_BEACON_ID = "550e8400-e29b-41d4-a716-446655440099"
