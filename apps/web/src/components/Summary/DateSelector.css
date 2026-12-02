@@ -69,3 +69,7 @@
   font-weight: 500;
   white-space: nowrap;
 }
+
+.date-selector__label {
+  color: #fff;
+}
