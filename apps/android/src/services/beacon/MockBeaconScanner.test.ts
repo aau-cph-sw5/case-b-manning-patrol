@@ -8,7 +8,11 @@ import {
   FIXTURE_REPLAY_EVENTS,
   PATROL_REPLAY_EVENTS,
 } from "@/services/beacon/MockBeaconScanner";
-import { MOCK_BEACON_IDS, MOCK_ANDROID_ID } from "@/fixtures/mockBeacons";
+import {
+  MOCK_BEACON_IDS,
+  MOCK_ANDROID_ID,
+  MOCK_TRAIN_BEACON_IDS,
+} from "@/fixtures/mockBeacons";
 import type { BeaconConnectionEvent } from "@/types/beacon";
 
 // min and max are equal, so each configured delay is deterministic.
@@ -79,6 +83,61 @@ describe("createMockBeaconScanner", () => {
       expect(firstStation[2]!.offsetMs - firstStation[0]!.offsetMs).toBeGreaterThanOrEqual(
         200_000,
       );
+    });
+
+    it("connects and disconnects every train beacon in both timelines", () => {
+      for (const timeline of [FIXTURE_REPLAY_EVENTS, PATROL_REPLAY_EVENTS]) {
+        for (const beacon of MOCK_TRAIN_BEACON_IDS) {
+          const events = timeline.filter((event) => event.beacon_id === beacon);
+          expect(events.map((event) => event.event)).toEqual([
+            "CONNECTED",
+            "DISCONNECTED",
+          ]);
+          expect(events[1]!.offsetMs).toBeGreaterThan(events[0]!.offsetMs);
+        }
+      }
+    });
+
+    it("keeps about 8 of 12 trains manned at any time during patrol", () => {
+      const roundMs = Math.max(...PATROL_REPLAY_EVENTS.map((event) => event.offsetMs));
+      const deltas = PATROL_REPLAY_EVENTS.filter((event) =>
+        MOCK_TRAIN_BEACON_IDS.includes(event.beacon_id),
+      )
+        .map((event) => ({
+          offsetMs: event.offsetMs,
+          delta: event.event === "CONNECTED" ? 1 : -1,
+        }))
+        .sort((a, b) => a.offsetMs - b.offsetMs);
+      let connected = 0;
+      let maxConnected = 0;
+      let mannedMs = 0;
+      let previous = 0;
+      for (const { offsetMs, delta } of deltas) {
+        mannedMs += connected * (offsetMs - previous);
+        previous = offsetMs;
+        connected += delta;
+        maxConnected = Math.max(maxConnected, connected);
+      }
+      // 8 core trains ride the whole round, 4 shuttles visit briefly: the card
+      // reads 8-9 of 12 manned almost all the time
+      expect(maxConnected).toBeLessThanOrEqual(Math.ceil(MOCK_TRAIN_BEACON_IDS.length * 0.7) + 1);
+      const avgConnected = mannedMs / roundMs;
+      expect(avgConnected).toBeGreaterThanOrEqual(8);
+      expect(avgConnected).toBeLessThanOrEqual(9);
+    });
+
+    it("mans every train for 70% of each patrol round", () => {
+      const roundMs = Math.max(...PATROL_REPLAY_EVENTS.map((event) => event.offsetMs));
+      let mannedMs = 0;
+      for (const beacon of MOCK_TRAIN_BEACON_IDS) {
+        const events = PATROL_REPLAY_EVENTS.filter(
+          (event) => event.beacon_id === beacon,
+        );
+        mannedMs += events[1]!.offsetMs - events[0]!.offsetMs;
+      }
+      const dutyCycle = mannedMs / (MOCK_TRAIN_BEACON_IDS.length * roundMs);
+      expect(dutyCycle).toBeGreaterThanOrEqual(0.69);
+      expect(dutyCycle).toBeLessThanOrEqual(0.71);
     });
 
     it("replays the aligned fixture timeline with rebased timestamps", () => {
