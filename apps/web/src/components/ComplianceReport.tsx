@@ -6,6 +6,10 @@ import { formatReportManning, formatReportTime } from '../utils/reportFormat'
 import ButtonToDashboard from './Summary/ButtonToDashboard'
 import ButtonToSummary from './ButtonToSummary'
 import ComplianceReportDetails from './ComplianceReportDetails'
+import ComplianceReportNotes from './ComplianceReportNotes'
+import ComplianceReportPrintDialog from './ComplianceReportPrintDialog'
+import ComplianceReportSection from './ComplianceReportSection'
+import type { ReportSectionId } from './complianceReportSections'
 import './ComplianceReport.css'
 
 type ReportState =
@@ -58,42 +62,55 @@ function useComplianceReport() {
   return { state, load, reset }
 }
 
-/** Show the scheduled shift in Copenhagen time and flag figures cut off before its end. */
-function ReportSummary({ report }: { report: ReportData }) {
+/** Show the shift period and distinguish staffing figures evaluated before the shift end. */
+function ReportSummary({ report, excludedSections }: {
+  report: ReportData
+  excludedSections: ReadonlySet<ReportSectionId>
+}) {
   const isPartial = Date.parse(report.as_of) < Date.parse(report.shift.end)
 
   return (
-    <section className="card compliance-report-result" aria-labelledby="report-overview">
-      <h2 id="report-overview">Rapportoversigt</h2>
-      <dl>
-        <dt>Vagtperiode (dansk tid)</dt>
-        <dd>
-          <time dateTime={report.shift.start}>{formatReportTime(report.shift.start)}</time>
-          {' – '}
-          <time dateTime={report.shift.end}>{formatReportTime(report.shift.end)}</time>
-        </dd>
-      </dl>
-      {isPartial && (
-        <p className="compliance-report-partial">
-          Tallene dækker kun en del af vagten frem til{' '}
-          <time dateTime={report.as_of}>{formatReportTime(report.as_of)}</time>.
+    <>
+      {excludedSections.has('report-period') && (
+        <p className="compliance-report-print-context">
+          Vagtstart {formatReportTime(report.shift.start)} · Vurderet {formatReportTime(report.as_of)}
+          {isPartial && ' · Delvis rapport'}
         </p>
       )}
-      <dl>
-        <dt>Bemanding, alle linjer</dt>
-        <dd>{formatReportManning(report.manning_percent)}</dd>
-        <dt>Bemanding, M1/M2</dt>
-        <dd>{formatReportManning(report.m1m2_manning_percent)}</dd>
-        <dt>Bemanding, M3/M4</dt>
-        <dd>{formatReportManning(report.m3m4_manning_percent)}</dd>
-      </dl>
-    </section>
+      <ComplianceReportSection id="report-period" excludedSections={excludedSections}>
+        <dl>
+          <dt>Vagtperiode (dansk tid)</dt>
+          <dd>
+            <time dateTime={report.shift.start}>{formatReportTime(report.shift.start)}</time>
+            {' – '}
+            <time dateTime={report.shift.end}>{formatReportTime(report.shift.end)}</time>
+          </dd>
+        </dl>
+        {isPartial && (
+          <p className="compliance-report-partial">
+            Tallene dækker kun en del af vagten frem til{' '}
+            <time dateTime={report.as_of}>{formatReportTime(report.as_of)}</time>.
+          </p>
+        )}
+      </ComplianceReportSection>
+      <ComplianceReportSection id="report-manning" excludedSections={excludedSections}>
+        <dl>
+          <dt>Bemanding, alle linjer</dt>
+          <dd>{formatReportManning(report.manning_percent)}</dd>
+          <dt>Bemanding, M1/M2</dt>
+          <dd>{formatReportManning(report.m1m2_manning_percent)}</dd>
+          <dt>Bemanding, M3/M4</dt>
+          <dd>{formatReportManning(report.m3m4_manning_percent)}</dd>
+        </dl>
+      </ComplianceReportSection>
+    </>
   )
 }
 
 /** Fetch the report on submit and clear it when the selected date changes. */
 function ReportPicker() {
   const [date, setDate] = useState('')
+  const [excludedSections, setExcludedSections] = useState<ReadonlySet<ReportSectionId>>(() => new Set())
   const { state, load, reset } = useComplianceReport()
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -103,30 +120,36 @@ function ReportPicker() {
 
   return (
     <>
-      <form className="compliance-report-form" onSubmit={handleSubmit}>
-        <label>
-          Vagtens lokale startdato
-          <input
-            type="date"
-            value={date}
-            required
-            onChange={(event) => {
-              setDate(event.currentTarget.value)
-              reset()
-            }}
-          />
-        </label>
-        <button type="submit" disabled={!date || state.status === 'loading'}>
-          {state.status === 'ready' ? 'Hent igen' : 'Hent rapport'}
-        </button>
-      </form>
+      <div className="compliance-report-controls">
+        <form className="compliance-report-form" onSubmit={handleSubmit}>
+          <label>
+            Vagtens lokale startdato
+            <input
+              type="date"
+              value={date}
+              required
+              onChange={(event) => {
+                setDate(event.currentTarget.value)
+                reset()
+              }}
+            />
+          </label>
+          <button type="submit" disabled={!date || state.status === 'loading'}>
+            {state.status === 'ready' ? 'Hent igen' : 'Hent rapport'}
+          </button>
+        </form>
+        {state.status === 'ready' && (
+          <ComplianceReportPrintDialog excludedSections={excludedSections} onApply={setExcludedSections} />
+        )}
+      </div>
       {state.status === 'idle' && <p>Vælg vagtens startdato i dansk tid.</p>}
       {state.status === 'loading' && <p role="status">Henter rapport…</p>}
       {state.status === 'error' && <p role="alert">{state.message}</p>}
       {state.status === 'ready' && (
         <>
-          <ReportSummary report={state.report} />
-          <ComplianceReportDetails report={state.report} />
+          <ReportSummary report={state.report} excludedSections={excludedSections} />
+          <ComplianceReportDetails report={state.report} excludedSections={excludedSections} />
+          <ComplianceReportNotes excludedSections={excludedSections} />
         </>
       )}
     </>

@@ -117,7 +117,7 @@ it('waits for submission before fetching and refreshes a partial report', async 
   fireEvent.click(screen.getByRole('button', { name: 'Hent igen' }))
   expect(await screen.findByText(/75\s*%/)).toBeTruthy()
   expect(screen.queryByText(/Tallene dækker kun en del af vagten/)).toBeNull()
-  const trainTable = within(screen.getByRole('table', { name: 'Togdetaljer' }))
+  const trainTable = within(screen.getByRole('table', { name: '4. Togdetaljer' }))
   expect(trainTable.getByRole('rowheader', { name: 'train-2' })).toBeTruthy()
   expect(trainTable.queryByRole('rowheader', { name: 'M3/M4' })).toBeNull()
   expect(screen.getByText('Ingen patruljeområder i rapporten.')).toBeTruthy()
@@ -162,7 +162,7 @@ it('shows train totals once per train and groups coverage areas by station', asy
   selectDate()
   submitReport()
 
-  const trainTable = within(await screen.findByRole('table', { name: 'Togdetaljer' }))
+  const trainTable = within(await screen.findByRole('table', { name: '4. Togdetaljer' }))
   const trainNames = trainTable.getAllByRole('rowheader', { name: /^train-/ })
   expect(trainNames.map((header) => header.textContent)).toEqual([
     'train-2', 'train-10', 'train-3', 'train-4', 'train-5',
@@ -172,7 +172,7 @@ it('shows train totals once per train and groups coverage areas by station', asy
   expect(trainTable.getByRole('row', { name: /train-2 M1 1 t 15 min 0 sek 2 t 0 min 0 sek 62,5\s*%/ })).toBeTruthy()
   expect(trainTable.getByRole('row', { name: /train-5.*Ingen køretid/ })).toBeTruthy()
 
-  const patrol = screen.getByRole('table', { name: 'Stationspatruljering', description: /11\.00/ })
+  const patrol = screen.getByRole('table', { name: '3. Stationspatruljering', description: /11\.00/ })
   const station = within(patrol).getByRole('rowheader', { name: 'Teststation' })
   expect(station.getAttribute('rowspan')).toBe('3')
   expect(within(patrol).getByRole('row', { name: 'Teststation M1, M2 Perron 1 Inden for fristen' })).toBeTruthy()
@@ -180,6 +180,51 @@ it('shows train totals once per train and groups coverage areas by station', asy
   expect(within(patrol).getByRole('row', { name: 'Forhal Inden for fristen' })).toBeTruthy()
   expect(within(patrol).getByRole('row', { name: 'Station uden linje — Perron Inden for fristen' })).toBeTruthy()
   expect(within(patrol).queryByText('Station uden områder')).toBeNull()
+})
+
+it('prints the selected sections and keeps the full report on screen', async () => {
+  const asOf = '2026-11-03T10:00:00Z'
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ shift, ...figures, as_of: asOf })))
+  const print = vi.fn(() => {
+    const included = screen.getAllByRole('region').filter((section) =>
+      !section.hasAttribute('data-print-excluded'),
+    )
+    expect(included.map((section) => section.getAttribute('aria-labelledby'))).toEqual([
+      'report-manning', 'report-calculation',
+    ])
+    expect(document.querySelector('.compliance-report-print-context')?.textContent).toContain('Delvis rapport')
+  })
+  vi.stubGlobal('print', print)
+  openReport()
+  selectDate()
+  submitReport()
+
+  const exportButton = await screen.findByRole('button', { name: 'Udskriv / gem som PDF' })
+  const nativeDialog = screen.getByRole<HTMLDialogElement>('dialog', { hidden: true })
+  nativeDialog.showModal = () => { nativeDialog.open = true }
+  nativeDialog.close = () => { nativeDialog.open = false }
+  fireEvent.click(exportButton)
+
+  const dialog = within(screen.getByRole('dialog', { name: 'Vælg afsnit til PDF' }))
+  const checkboxes = dialog.getAllByRole<HTMLInputElement>('checkbox')
+  expect(checkboxes).toHaveLength(6)
+  expect(checkboxes.every(({ checked }) => checked)).toBe(true)
+  for (const checkbox of checkboxes) fireEvent.click(checkbox)
+  const confirm = dialog.getByRole<HTMLButtonElement>('button', { name: 'Fortsæt til udskrift' })
+  expect(confirm.disabled).toBe(true)
+  fireEvent.click(dialog.getByRole('button', { name: 'Annuller' }))
+  expect(print).not.toHaveBeenCalled()
+
+  fireEvent.click(exportButton)
+  expect(checkboxes.every(({ checked }) => checked)).toBe(true)
+  for (const checkbox of checkboxes) fireEvent.click(checkbox)
+  fireEvent.click(dialog.getByRole('checkbox', { name: '2. Togbemanding' }))
+  fireEvent.click(dialog.getByRole('checkbox', { name: '5. Beregningsgrundlag' }))
+  fireEvent.click(confirm)
+
+  expect(print).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getAllByRole('region')).toHaveLength(6)
 })
 
 it.each(['success', 'failure'])('ignores a delayed %s for the previous date', async (outcome) => {
@@ -212,7 +257,7 @@ it.each(['success', 'failure'])('ignores a delayed %s for the previous date', as
   expect(screen.queryByText(/70\s*%/)).toBeNull()
 
   selectDate('')
-  expect(screen.queryByRole('region', { name: 'Rapportoversigt' })).toBeNull()
+  expect(screen.queryByRole('region', { name: '1. Rapportperiode' })).toBeNull()
 })
 
 it.each([
@@ -229,7 +274,7 @@ it.each([
   selectDate()
   submitReport()
   expect((await screen.findByRole('alert')).textContent).toBe(message)
-  expect(screen.queryByRole('region', { name: 'Rapportoversigt' })).toBeNull()
+  expect(screen.queryByRole('region', { name: '1. Rapportperiode' })).toBeNull()
 })
 
 it('shows a connection error when fetch fails', async () => {

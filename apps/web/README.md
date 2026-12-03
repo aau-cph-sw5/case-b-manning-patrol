@@ -82,6 +82,12 @@ end. The train table shows staffed and running time by train, grouped by line.
 The station table shows coverage per patrol area at the evaluation time. See the
 [Report API contract](../../contracts/api/v2/report/README.md).
 
+After loading a report, select **Udskriv / gem som PDF** and choose the
+numbered sections to include. All sections are selected initially. Choose
+**Fortsæt til udskrift** to print or save as PDF in the browser. The A4
+layout keeps the original section numbers and hides navigation and controls.
+If the period section is omitted, the export still identifies the shift and evaluation time.
+
 ## Available Scripts
 
 | Script | Description |
