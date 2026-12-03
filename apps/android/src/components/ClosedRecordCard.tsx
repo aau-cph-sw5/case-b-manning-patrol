@@ -4,6 +4,8 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { StatusBadge } from "@/components/StatusBadge";
 
+import { beaconDisplayLabel } from "@/fixtures/mockBeacons";
+
 import { isPendingRecord, type HistoryEntry } from "@/types/patrol_records/record";
 
 import {
@@ -12,7 +14,6 @@ import {
   isPatrolled,
   pendingDurationSecs,
   recordDurationSecs,
-  shortBeaconId,
 } from "@/utils/patrolRecord";
 
 type ClosedRecordCardProps = {
@@ -26,7 +27,8 @@ type ClosedRecordCardProps = {
  * status, the start time and how long the visit lasted.
  *
  * A pending placeholder has no resolved area or server status yet, so it
- * shows the beacon id, an "Afventer…" badge and the duration computed from
+ * shows the beacon's display label (train slug for train beacons, full id
+ * otherwise), an "Afventer…" badge and the duration computed from
  * its own connect/disconnect timestamps.
  */
 export function ClosedRecordCard({ record, now }: ClosedRecordCardProps) {
@@ -34,8 +36,8 @@ export function ClosedRecordCard({ record, now }: ClosedRecordCardProps) {
     return (
       <View style={styles.card}>
         <View style={styles.heading}>
-          <Text style={styles.title} numberOfLines={1} ellipsizeMode="tail">
-            Beacon {shortBeaconId(record.beaconId)}
+          <Text style={styles.title} numberOfLines={1} ellipsizeMode="middle">
+            {beaconDisplayLabel(record.beaconId)}
           </Text>
           <StatusBadge patrolled={false} pending />
         </View>
