@@ -9,8 +9,8 @@ import './ManningPieChart.css'
 /** Compliance rule: a train must be manned at least 70% of its running time. */
 export const MANNING_TARGET_PCT = 70
 
-const MANNED_COLOR = '#8fdca8'
-const UNMANNED_COLOR = '#f5a3a3'
+const MANNED_COLOR = '#007d55'
+const UNMANNED_COLOR = '#d32f2f'
 const NO_DATA_COLOR = '#d9d9d9'
 
 /**

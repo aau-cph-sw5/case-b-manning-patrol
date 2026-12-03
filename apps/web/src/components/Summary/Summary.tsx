@@ -7,19 +7,27 @@ import BarCharts from './BarCharts.tsx'
 import DateSelector from './DateSelector.tsx'
 import EditButton from './EditButton.tsx'
 import ShiftDetails from './ShiftDetails.tsx'
-
 import TrainManningPies from './TrainManningPies.tsx'
+import { useShiftSummary } from './UseShiftSummary'
+
+
+function formatDateTime(value: string) {
+  return new Date(value).toLocaleString('da-DK', {
+    timeZone: 'Europe/Copenhagen',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
 
 /** Render shift details for the selected date and link to role-appropriate views. */
 export default function Summary() {
   const today = new Date().toISOString().slice(0, 10)
-  const [selectedDate, setSelectedDate] = useState(today)
+  const yesterday = new Date(`${today}T00:00:00Z`)
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1)
+  const [selectedDate, setSelectedDate] = useState(yesterday.toISOString().slice(0, 10))
   const [editing, setEditing] = useState(false)
-  const summary = {
-  shift_started_at: `${selectedDate} kl. 00.00`,
-  shift_finished_at: `${selectedDate} kl. 06.00`,
-  report_generated_at: 'Genereret nu',
-}
+  const { summary, error, loading } = useShiftSummary(selectedDate)
 
   return (
     <div className="summary-page">
@@ -41,20 +49,28 @@ export default function Summary() {
           onToggle={() => setEditing((current) => !current)}
         />
       </header>
-      <ShiftDetails
-          shiftDate={selectedDate}
-          startedAt={summary.shift_started_at}
-          finishedAt={summary.shift_finished_at}
-          reportGeneratedAt={summary.report_generated_at}
-      />
+      {summary && (
+        <ShiftDetails
+          shiftDate={summary.shift_date}
+          startedAt={formatDateTime(summary.shift_started_at)}
+          finishedAt={formatDateTime(summary.shift_finished_at)}
+          reportGeneratedAt={formatDateTime(summary.report_generated_at)}
+        />
+      )}
       {editing && (
         <p className="edit-mode-notice" role="status">
           Redigeringstilstand
         </p>
       )}
+      {loading && <p>Henter rapport…</p>}
+      {error && <p role="alert">Kunne ikke hente rapporten: {error}</p>}
       <section className="summary-stations">
         <BarCharts shiftDate={selectedDate} />
-        <TrainManningPies />
+        <TrainManningPies
+          manningPercent={summary?.manning_percent ?? null}
+          m1m2ManningPercent={summary?.m1m2_manning_percent ?? null}
+          m3m4ManningPercent={summary?.m3m4_manning_percent ?? null}
+        />
       </section>
     </div>
   )
