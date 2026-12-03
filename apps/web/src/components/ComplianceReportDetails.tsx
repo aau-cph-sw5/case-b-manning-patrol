@@ -1,5 +1,5 @@
 /** Provide train and station detail tables for a historical shift. */
-import { areaLabel } from '../api/dashboardMapper'
+import { areaLabel } from '../api/patrolAreaLabel'
 import type { ReportData } from '../api/reportDataApi'
 import { LINE_GROUPS, LINE_GROUP_ROUTES } from '../utils/lineGroup'
 import { formatReportManning, formatReportTime } from '../utils/reportFormat'
