@@ -32,3 +32,8 @@
   border-color: #1e1e1e;
   color: #ffffff;
 }
+
+/* The same look when the button is a navigation link, e.g. to the adjustment form */
+a.summary-edit-button {
+  text-decoration: none;
+}

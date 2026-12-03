@@ -1,0 +1,304 @@
+/* Styles for the adjustment form page at `/summary/adjustments`. */
+
+.adjustment-page {
+  text-align: left;
+  background: #f2f4f7;
+  color: #1e1e1e;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+.adjustment-topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: clamp(72px, 11vh, 120px);
+  padding: 12px 32px;
+  background: #e40037;
+  color: #fff;
+  box-sizing: border-box;
+}
+
+.adjustment-topbar .brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.adjustment-topbar .logo {
+  font-size: clamp(26px, 2.1vw, 40px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.adjustment-topbar .topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.adjustment-topbar .topbar-button {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
+  border: 2px solid #ffffff;
+  background: transparent;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.adjustment-topbar .topbar-button:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.adjustment-content {
+  flex: 1;
+  overflow: auto;
+  padding: 24px 32px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1200px;
+  /* Center the block on the page; the text inside stays left-aligned */
+  margin: 0 auto;
+}
+
+.adjustment-content h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+  color: #1e1e1e;
+}
+
+.adjustment-intro {
+  margin: 0 0 24px;
+  color: #444;
+}
+
+.adjustment-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    'steward when'
+    'fact when'
+    'beacon target'
+    'reason reason'
+    'error error'
+    'actions actions';
+  gap: 16px 24px;
+  background: #ffffff;
+  border: 1px solid #e5e4e7;
+  border-radius: 12px;
+  padding: 24px 28px;
+}
+
+/* Without a beacon fact the target field spans the row on its own */
+.adjustment-form--no-beacon {
+  grid-template-areas:
+    'steward when'
+    'fact when'
+    'target target'
+    'reason reason'
+    'error error'
+    'actions actions';
+}
+
+.adjustment-area-steward { grid-area: steward; }
+.adjustment-area-fact { grid-area: fact; }
+.adjustment-area-beacon { grid-area: beacon; }
+.adjustment-area-when { grid-area: when; }
+.adjustment-area-target { grid-area: target; }
+.adjustment-area-reason { grid-area: reason; }
+.adjustment-area-error { grid-area: error; }
+.adjustment-area-actions { grid-area: actions; }
+
+/* Date and time stack inside column 2 */
+.adjustment-when {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 720px) {
+  .adjustment-form,
+  .adjustment-form--no-beacon {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'steward'
+      'fact'
+      'beacon'
+      'when'
+      'target'
+      'reason'
+      'error'
+      'actions';
+  }
+
+  .adjustment-when {
+    flex-direction: row;
+  }
+
+  .adjustment-when .adjustment-field {
+    flex: 1;
+  }
+}
+
+.adjustment-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.adjustment-field label {
+  font-weight: 600;
+}
+
+.adjustment-field input,
+.adjustment-field select,
+.adjustment-field textarea {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid #cccccc;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1e1e1e;
+  box-sizing: border-box;
+}
+
+.adjustment-field input:focus-visible,
+.adjustment-field select:focus-visible,
+.adjustment-field textarea:focus-visible {
+  outline: 2px solid #1e1e1e;
+  outline-offset: 1px;
+}
+
+.adjustment-error {
+  margin: 0;
+  color: #b3261e;
+  font-size: 0.9rem;
+}
+
+/* Beacon dropdown: popup is anchored below the toggle and scrolls, never flips up */
+.option-select {
+  position: relative;
+}
+
+.option-select__toggle {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid #cccccc;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1e1e1e;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.option-select__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.option-select__arrow {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+
+.option-select__arrow--open {
+  transform: rotate(180deg);
+}
+
+.option-select__toggle:disabled {
+  color: #6b6375;
+  cursor: default;
+}
+
+.option-select__toggle:focus-visible {
+  outline: 2px solid #1e1e1e;
+  outline-offset: 1px;
+}
+
+.option-select__list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid #cccccc;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  max-height: 280px;
+  overflow: auto;
+  z-index: 20;
+}
+
+.option-select__option {
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.option-select__option--active {
+  background: #f2f4f7;
+}
+
+.option-select__option[aria-selected='true'] {
+  background: #e0f2ec;
+  font-weight: 600;
+}
+
+.adjustment-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.adjustment-submit {
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
+  border: 2px solid #1e1e1e;
+  background: #1e1e1e;
+  color: #ffffff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adjustment-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.adjustment-cancel {
+  color: #1e1e1e;
+  font-weight: 600;
+}
+
+.adjustment-success {
+  background: #ffffff;
+  border: 1px solid #e5e4e7;
+  border-left: 4px solid #007d55;
+  border-radius: 12px;
+  padding: 24px 28px;
+}
