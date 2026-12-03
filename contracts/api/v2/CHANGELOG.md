@@ -1,10 +1,23 @@
 # Changelog
 
-## v2.10.0 - Shift Summary API
+## v2.11.0 - Shift Summary API
 - Added `GET /api/v2/shift-summary?day={YYYY-MM-DD}` for summaries of
   completed shifts, including historical manning percentages. See the
   [Shift Summary API contract](shift-summary/README.md) for response details.
 
+## v2.10.0 - Positioning Interface: at-risk threshold pushed on the dashboard stream
+- Positioning Interface: `/api/v2/dashboard/stream` now also sends SSE events named
+  `at-risk-threshold` whose `data` is a JSON-encoded `AtRiskThreshold`
+  (`{"at_risk_threshold_minutes": 10}`).
+- The current threshold is sent to every client right after the first `dashboard`
+  event on connect, and a new `at-risk-threshold` event is pushed to every connected
+  client whenever `POST /api/v2/config/at-risk-threshold` changes the value.
+- Clients use it to colour areas at-risk (yellow) under the current threshold: an
+  area whose remaining time until `overdue_at` is within `at_risk_threshold_minutes`
+  counts as at-risk. The steward Android app consumes this so its station colours
+  follow threshold changes made from the control room dashboard without a refetch.
+- `dashboard` events are unchanged; clients that only listen for `dashboard` keep
+  working.
 ## v2.9.0 - Report API: historical compliance report per shift
 - Added the Report API contract (`report/`): `GET /api/v2/report_data?date={YYYY-MM-DD}[&known_at={ISO 8601}]`
   returns a `ReportData` — the compliance picture of the night shift starting on `date`, rebuilt

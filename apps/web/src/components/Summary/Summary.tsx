@@ -1,5 +1,7 @@
+/** Provide the shift summary page and navigation to related views. */
 import './Summary.css'
 import { useState } from 'react'
+import ButtonToComplianceReport from '../ButtonToComplianceReport.tsx'
 import ButtonToDashboard from './ButtonToDashboard.tsx'
 import BarCharts from './BarCharts.tsx'
 import DateSelector from './DateSelector.tsx'
@@ -18,6 +20,7 @@ function formatDateTime(value: string) {
 }
 
 
+/** Render shift details for the selected date and link to role-appropriate views. */
 export default function Summary() {
   const today = new Date().toISOString().slice(0, 10)
   const yesterday = new Date(`${today}T00:00:00Z`)
@@ -32,7 +35,10 @@ export default function Summary() {
         <div className="brand">
           <span className="logo">METRO</span>
         </div>
-        <ButtonToDashboard />
+        <nav className="topbar-right" aria-label="Visninger">
+          <ButtonToComplianceReport />
+          <ButtonToDashboard />
+        </nav>
         <DateSelector
           value={selectedDate}
           maxDate={today}
