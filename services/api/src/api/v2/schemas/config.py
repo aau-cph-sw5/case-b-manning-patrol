@@ -1,4 +1,8 @@
-"""Request and response bodies for the at-risk threshold setting."""
+"""Payloads of the config endpoints and the dashboard stream's threshold event.
+
+Defined by the positioning-interface contract
+(contracts/api/v2/positioning-interface).
+"""
 
 from pydantic import BaseModel, Field
 

@@ -21,7 +21,10 @@ from src.api.v2.routers import report_data
 from src.db.repository.train import get_train_lines, get_trains
 from src.services.anonymizer import anonymize_old_records
 from src.services.compliance.reconstruction import ComplianceReconstructor
+from src.services.config.at_risk_threshold_broadcaster import AtRiskThresholdBroadcaster
+from src.services.config.config_service import ConfigService
 from src.services.event_store.event_producer import (
+    AndroidIdNotFoundError,
     EventValidationError,
     TargetEventNotFoundError,
 )
@@ -85,6 +88,22 @@ def start_anonymizer_scheduler() -> AsyncIOScheduler:
     return scheduler
 
 
+async def initialize_presenters(
+    session: AsyncSession,
+) -> tuple[DashboardPresenter, TrainsUpdatePresenter]:
+    """Build dashboard and train presenters from reference data."""
+    return (
+        DashboardPresenter(
+            await get_stations(session),
+            await get_station_lines(session),
+        ),
+        TrainsUpdatePresenter(
+            await get_trains(session),
+            await get_train_lines(session),
+        ),
+    )
+
+
 async def _shutdown(
     scheduler: AsyncIOScheduler,
     coverage_tick: asyncio.Task,
@@ -97,23 +116,13 @@ async def _shutdown(
     await engine.dispose()
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Set up the database and pipelines; stop them on exit.
-
-    Creates tables, reloads reference data, computes coverage and manning once,
-    starts the clock ticks and puts everything on ``app.state`` for the routers.
-    """
-    await init_db()
-    async with AsyncSession(engine) as session:
-        await load_reference_data(session)
-        dashboard_presenter = DashboardPresenter(
-            await get_stations(session), await get_station_lines(session)
-        )
-        trains_update_presenter = TrainsUpdatePresenter(
-            await get_trains(session), await get_train_lines(session)
-        )
-
+async def _start_monitoring_services(
+    app: FastAPI,
+    dashboard_presenter: DashboardPresenter,
+    trains_update_presenter: TrainsUpdatePresenter,
+    at_risk_threshold_broadcaster: AtRiskThresholdBroadcaster,
+) -> tuple[AsyncIOScheduler, asyncio.Task, asyncio.Task]:
+    """Create, initialize, and expose the coverage and manning services."""
     builder = IntervalBuilder()
     rule = CoverageWindow(
         time_until_next_needed_patrol=TIME_UNTIL_NEXT_NEEDED_PATROL,
@@ -160,6 +169,7 @@ async def lifespan(app: FastAPI):
 
     app.state.coverage_updater = coverage_updater
     app.state.sse_broadcaster = sse_broadcaster
+    app.state.at_risk_threshold_broadcaster = at_risk_threshold_broadcaster
     app.state.train_manning_updater = train_manning_updater
     app.state.train_manning_broadcaster = train_manning_broadcaster
     app.state.dashboard_presenter = dashboard_presenter
@@ -167,7 +177,36 @@ async def lifespan(app: FastAPI):
     app.state.shift_schedule = shift_schedule
     app.state.compliance_reconstructor = compliance_reconstructor
     scheduler = start_anonymizer_scheduler()
+    return scheduler, coverage_tick, train_manning_tick
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Set up the database and pipelines; stop them on exit.
+
+    Creates missing tables, reloads stations, trains and registered Android
+    devices from the data files, computes coverage and train manning once and
+    starts a 5-second clock tick for each. The updaters, SSE broadcasters and
+    presenters are put on ``app.state`` for the dashboard and trains stream
+    routers.
+    """
+    await init_db()
+    async with AsyncSession(engine) as session:
+        await load_reference_data(session)
+        dashboard_presenter, trains_update_presenter = await initialize_presenters(
+            session
+        )
+
+        at_risk_threshold_broadcaster = AtRiskThresholdBroadcaster(
+            current_minutes=await ConfigService(session).get_at_risk_threshold_minutes()
+        )
+
+    scheduler, coverage_tick, train_manning_tick = await _start_monitoring_services(
+        app,
+        dashboard_presenter,
+        trains_update_presenter,
+        at_risk_threshold_broadcaster,
+    )
     yield
     await _shutdown(scheduler, coverage_tick, train_manning_tick)
 
@@ -217,6 +256,18 @@ async def target_event_not_found_exception_handler(
     error: TargetEventNotFoundError,
 ) -> JSONResponse:
     """Answer 404 when an adjustment targets an unknown event."""
+    return JSONResponse(
+        status_code=404,
+        content={"code": "404", "message": str(error)},
+    )
+
+
+@app.exception_handler(AndroidIdNotFoundError)
+async def android_id_not_found_exception_handler(
+    _: Request,
+    error: AndroidIdNotFoundError,
+) -> JSONResponse:
+    """Answer 404 when the device that sent an event is not registered."""
     return JSONResponse(
         status_code=404,
         content={"code": "404", "message": str(error)},

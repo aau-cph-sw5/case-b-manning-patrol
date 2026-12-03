@@ -3,6 +3,7 @@ import './Summary.css'
 import { useState } from 'react'
 import ButtonToComplianceReport from '../ButtonToComplianceReport.tsx'
 import ButtonToDashboard from './ButtonToDashboard.tsx'
+import BarCharts from './BarCharts.tsx'
 import DateSelector from './DateSelector.tsx'
 import EditButton from './EditButton.tsx'
 import ShiftDetails from './ShiftDetails.tsx'
@@ -17,7 +18,7 @@ export default function Summary() {
   const summary = {
   shift_started_at: `${selectedDate} kl. 00.00`,
   shift_finished_at: `${selectedDate} kl. 06.00`,
-  report_generated_at: 'genereret nu',
+  report_generated_at: 'Genereret nu',
 }
 
   return (
@@ -40,23 +41,21 @@ export default function Summary() {
           onToggle={() => setEditing((current) => !current)}
         />
       </header>
+      <ShiftDetails
+          shiftDate={selectedDate}
+          startedAt={summary.shift_started_at}
+          finishedAt={summary.shift_finished_at}
+          reportGeneratedAt={summary.report_generated_at}
+      />
       {editing && (
         <p className="edit-mode-notice" role="status">
           Redigeringstilstand
         </p>
       )}
-      <main className="summary-content">
-        <ShiftDetails
-          shiftDate={selectedDate}
-          startedAt={summary.shift_started_at}
-          finishedAt={summary.shift_finished_at}
-          reportGeneratedAt={summary.report_generated_at}
-        />
+      <section className="summary-stations">
+        <BarCharts shiftDate={selectedDate} />
         <TrainManningPies />
-        <section className="summary-stations">
-          {/* Date picker and the "Overskrevet station bemandelse" bar chart belong here (separate issue) */}
-        </section>
-      </main>
+      </section>
     </div>
   )
 }

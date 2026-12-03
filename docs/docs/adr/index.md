@@ -25,6 +25,8 @@ numbering scheme.
 | [0012](0012-train-manning-stream.md) | Train manning on its own SSE stream | Accepted | 2026-11-05 | MET-B-011, 012 |
 | [0013](0013-presence-and-shared-coverage-access.md) | Separate individual presence access from shared patrol coverage | Accepted | 2026-11-10 | MET-B-020, 022, 023 |
 | [0014](0014-hash-chained-event-store.md) | Hash-chained event store | Accepted | 2026-11-17 | MET-B-021, 022 |
+| [0015](0015-shift-boundery-decision.md) | Shift boundary (current vs historical) | Accepted | 2026-11-17 | MET-B-023, 010, 020 |
+| [0016](0016.md) | Permission-based access control | Proposed | 2026-11-20 | MET-B-023, 010, 020 |
 
 ## Status Legend
 
