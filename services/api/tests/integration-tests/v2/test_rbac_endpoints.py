@@ -65,6 +65,9 @@ WEB_REST_CALLS = [
     ("GET", "/api/v2/coverage/summary", None),
     ("GET", "/api/v2/config/at-risk-threshold", None),
     ("POST", "/api/v2/config/at-risk-threshold", {"at_risk_threshold_minutes": 15}),
+    ("GET", "/api/v2/stewards", None),
+    ("GET", "/api/v2/beacons", None),
+    ("POST", "/api/v2/adjustment", ADJUSTMENT),
 ]
 
 CLIENT_STREAMS = [
