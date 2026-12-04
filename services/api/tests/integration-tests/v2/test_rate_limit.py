@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from src.api.limiter import limiter
 from src.main import app
 
-LIMIT_PER_MINUTE = 120
+LIMIT_PER_MINUTE = 1000
 
 
 @pytest.fixture
