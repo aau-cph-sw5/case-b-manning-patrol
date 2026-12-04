@@ -10,6 +10,8 @@ export interface DurationBucket {
 export interface OverdueStationEvent {
   station_id: string
   station_name: string
+  area_id: string
+  area_kind: string
   overdue_at: string
 }
 
