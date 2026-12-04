@@ -8,7 +8,7 @@ import DateSelector from './DateSelector.tsx'
 import EditButton from './EditButton.tsx'
 import ShiftDetails from './ShiftDetails.tsx'
 import TrainManningPies from './TrainManningPies.tsx'
-import { useShiftSummary } from './UseShiftSummary'
+import { useShiftSummary } from '@/hooks/useShiftSummary'
 import OverdueList from './OverdueList.tsx'
 
 
