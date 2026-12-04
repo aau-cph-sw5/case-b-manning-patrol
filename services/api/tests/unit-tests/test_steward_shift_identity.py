@@ -8,11 +8,14 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
-from sqlmodel import SQLModel, select
+from sqlmodel import SQLModel, func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from src.db.models import StewardShiftIdentity
-from src.db.repository.steward_shift_identity import get_or_create_steward_ref
+from src.db.repository.steward_shift_identity import (
+    find_steward_ref,
+    get_or_create_steward_ref,
+)
 
 ANNA = uuid4()
 BO = uuid4()
@@ -74,3 +77,27 @@ async def test_new_row_stores_android_id_and_is_not_anonymized(session):
     assert row.android_id == ANNA
     assert row.shift_start == NIGHT_1
     assert row.anonymized_at is None
+
+
+@pytest.mark.asyncio
+async def test_find_returns_the_ref_of_that_shift(session):
+    ref = await get_or_create_steward_ref(session, ANNA, NIGHT_1)
+    await get_or_create_steward_ref(session, ANNA, NIGHT_2)
+
+    assert await find_steward_ref(session, ANNA, NIGHT_1) == ref
+
+
+@pytest.mark.asyncio
+async def test_find_returns_none_for_a_shift_without_identity(session):
+    await get_or_create_steward_ref(session, ANNA, NIGHT_1)
+
+    assert await find_steward_ref(session, ANNA, NIGHT_2) is None
+    assert await find_steward_ref(session, BO, NIGHT_1) is None
+
+
+@pytest.mark.asyncio
+async def test_find_does_not_create_an_identity(session):
+    await find_steward_ref(session, ANNA, NIGHT_1)
+
+    count = await session.exec(select(func.count()).select_from(StewardShiftIdentity))
+    assert count.one() == 0

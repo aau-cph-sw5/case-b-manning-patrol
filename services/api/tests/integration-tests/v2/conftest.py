@@ -24,6 +24,7 @@ from src.main import app
 from src.services.compliance.reconstruction import ComplianceReconstructor
 from src.services.config.at_risk_threshold_broadcaster import AtRiskThresholdBroadcaster
 from src.services.config.config_service import ConfigService
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
 from src.services.shared.shift_schedule import ShiftSchedule
 from src.services.station_coverage.at_risk_tracker import AtRiskTracker
@@ -137,8 +138,11 @@ async def override_db_session(db_engine: AsyncEngine) -> AsyncGenerator[None]:
         time_until_next_needed_patrol=TIME_UNTIL_NEXT_NEEDED_PATROL,
         min_qualifying_durations=MIN_QUALIFYING_DURATIONS,
     )
-    coverage_service = CoverageService(builder, rule)
-    train_manning_service = TrainManningService(builder, TrainManningEvaluator())
+    event_log = EventLog(shift_schedule)
+    coverage_service = CoverageService(builder, rule, event_log)
+    train_manning_service = TrainManningService(
+        builder, TrainManningEvaluator(), event_log
+    )
     coverage_updater = CoverageUpdater(
         service=coverage_service,
         overdue_tracker=OverdueTracker(),

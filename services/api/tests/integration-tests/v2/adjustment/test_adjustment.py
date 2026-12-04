@@ -5,6 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from src.domain.event import EventType
+from src.main import app
 
 ANDROID_ID = "880e8400-e29b-41d4-a716-446655440001"
 BEACON_ID = "550e8400-e29b-41d4-a716-446655440000"
@@ -57,6 +58,24 @@ def test_adjustment_can_target_a_recorded_event(client):
 
     assert response.status_code == 201
     assert response.json()["target_event_id"] == event["event_id"]
+
+
+def test_adjustment_refreshes_coverage_and_train_manning(client, monkeypatch):
+    refreshed: list[str] = []
+    for name in ("coverage_updater", "train_manning_updater"):
+        updater = getattr(app.state, name)
+        original = updater.refresh
+
+        async def spy(name=name, original=original):
+            refreshed.append(name)
+            await original()
+
+        monkeypatch.setattr(updater, "refresh", spy)
+
+    response = client.post("/api/v2/adjustment", json=VALID_ADJUSTMENT)
+
+    assert response.status_code == 201
+    assert refreshed == ["coverage_updater", "train_manning_updater"]
 
 
 def test_adjustment_source_is_not_taken_from_request_body(client):
