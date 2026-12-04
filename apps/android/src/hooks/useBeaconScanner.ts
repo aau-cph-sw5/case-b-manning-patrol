@@ -20,6 +20,47 @@ function isOwnEvent(scanner: BeaconScanner, event: BeaconConnectionEvent): boole
   return scanner.isOwnEvent?.(event) ?? true;
 }
 
+/**
+ * Register or close the pending history placeholder for a confirmed event.
+ *
+ * Only the phone's own events become history entries; the scanner decides
+ * which events are its own (the fixture replay sends some as other stewards).
+ */
+function trackConfirmedPending(
+  scanner: BeaconScanner,
+  event: BeaconConnectionEvent,
+): void {
+  if (!isOwnEvent(scanner, event)) {
+    return;
+  }
+  if (event.event === "CONNECTED") {
+    addPendingRecord(event.beacon_id, new Date(event.timestamp));
+    return;
+  }
+  markPendingClosed(event.beacon_id, new Date(event.timestamp));
+}
+
+/**
+ * Mirror the confirmation logic in the pending history at raw-event time.
+ *
+ * A raw disconnect provisionally closes the record (so its open timer stops
+ * at the real disconnect, not after the confirmation delay), and a raw
+ * reconnect re-opens it if the disconnect is never confirmed.
+ */
+function mirrorPendingAtRawEvent(
+  scanner: BeaconScanner,
+  event: BeaconConnectionEvent,
+): void {
+  if (!isOwnEvent(scanner, event)) {
+    return;
+  }
+  if (event.event === "DISCONNECTED") {
+    markPendingDisconnected(event.beacon_id, new Date(event.timestamp));
+    return;
+  }
+  reopenProvisionalPending(event.beacon_id);
+}
+
 /** What {@link useBeaconScanner} returns. */
 export type UseBeaconScannerResult = {
   /** Built from the raw scanner events, before any confirmation delay. */
@@ -55,16 +96,8 @@ export function useBeaconScanner(scanner: BeaconScanner): UseBeaconScannerResult
 
   const forwardConfirmedEvent = useCallback(
     (event: BeaconConnectionEvent) => {
-      // Only the phone's own events become history entries; the scanner decides
-      // which events are its own (the fixture replay sends some as other stewards).
-      if (isOwnEvent(scanner, event)) {
-      if (event.event === "CONNECTED") {
-        addPendingRecord(event.beacon_id, new Date(event.timestamp));
-      } else {
-        markPendingClosed(event.beacon_id, new Date(event.timestamp));
-      }
-    }
-    const message =
+      trackConfirmedPending(scanner, event);
+      const message =
       event.event === "CONNECTED"
         ? `Forbundet til beacon`
         : `Afbrudt fra beacon`;
@@ -92,17 +125,7 @@ export function useBeaconScanner(scanner: BeaconScanner): UseBeaconScannerResult
 
   const onEvent = useCallback((event: BeaconConnectionEvent) => {
     dispatch({ type: "EVENT_RECEIVED", event });
-    // mirror the confirmation logic in the pending history at raw-event time:
-    // a raw disconnect provisionally closes the record (so its open timer stops
-    // at the real disconnect, not after the confirmation delay), and a raw
-    // reconnect re-opens it if the disconnect is never confirmed
-    if (isOwnEvent(scannerRef.current, event)) {
-      if (event.event === "DISCONNECTED") {
-        markPendingDisconnected(event.beacon_id, new Date(event.timestamp));
-      } else {
-        reopenProvisionalPending(event.beacon_id);
-      }
-    }
+    mirrorPendingAtRawEvent(scannerRef.current, event);
     if (scannerRef.current.eventsAreConfirmed) {
       forwardConfirmedEvent(event);
     } else {
