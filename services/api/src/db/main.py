@@ -15,8 +15,8 @@ ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 engine: AsyncEngine = create_async_engine(
     system_config.DATABASE_URL.get_secret_value(),
-    pool_size=10,
-    max_overflow=145,
+    pool_size=100,
+    max_overflow=1450,
     echo=False,
 )
 """
