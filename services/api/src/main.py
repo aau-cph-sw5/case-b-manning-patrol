@@ -29,6 +29,7 @@ from src.services.event_store.event_producer import (
     TargetEventNotFoundError,
 )
 from src.services.patrol_record.record_builder import RecordBuildError
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
 from src.services.shared.shift_schedule import ShiftSchedule
 from src.services.station_coverage.at_risk_tracker import AtRiskTracker
@@ -135,7 +136,8 @@ async def _start_monitoring_services(
     sse_broadcaster = SseCoverageBroadcaster()
     overdue_tracker = OverdueTracker()
     at_risk_tracker = AtRiskTracker()
-    service = CoverageService(builder, rule)
+    event_log = EventLog(shift_schedule)
+    service = CoverageService(builder, rule, event_log)
     coverage_updater = CoverageUpdater(
         service=service,
         overdue_tracker=overdue_tracker,
@@ -145,7 +147,9 @@ async def _start_monitoring_services(
         clock=lambda: datetime.now(UTC),
         shift_schedule=shift_schedule,
     )
-    train_manning_service = TrainManningService(builder, TrainManningEvaluator())
+    train_manning_service = TrainManningService(
+        builder, TrainManningEvaluator(), event_log
+    )
     train_manning_broadcaster = SseTrainManningBroadcaster()
     train_manning_updater = TrainManningUpdater(
         service=train_manning_service,
