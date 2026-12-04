@@ -45,16 +45,11 @@ jobs:
         cache: 'npm'
         cache-dependency-path: ${{ matrix.workdir }}/package-lock.json
 
-        # Fail on high/critical advisories, with documented exceptions for the
-    # Expo SDK 58 build chain (see apps/android/.audit-ci.json):
-    #   GHSA-mrhx-c7xc-m3w5 (zod, high) - @expo/cli pins zod ^3.25.76; the fix
-    #   is only in zod >= 4.6.6 and no patched 3.x exists. It is dev/build
-    #   tooling (CLI config validation), not code shipped to devices; the
-    #   app's own zod is already 4.6.7. `npm audit fix --force` would downgrade
-    #   to Expo SDK 51 and break the app. audit-ci prints "Consider not
-    #   allowlisting" once an advisory disappears from the report - remove it
-    #   from the allowlist when that happens (e.g. @expo/cli moves to zod 4).
-    - name: Audit dependencies
+        # Fail on high/critical advisories. Any exception must be allowlisted in
+        # the workdir's .audit-ci.json with a justification. audit-ci prints
+        # "Consider not allowlisting" once an allowlisted advisory disappears
+        # from the report - remove it from the allowlist when that happens.
+        - name: Audit dependencies
       run: npx --yes audit-ci@^7 --config .audit-ci.json
       
       # Previous command:
