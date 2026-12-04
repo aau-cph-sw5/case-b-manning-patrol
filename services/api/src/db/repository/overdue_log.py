@@ -9,6 +9,33 @@ from src.db.models.overdue_log import OverdueLogEntry
 from src.domain.coverage import OverdueCleared, OverdueDetected
 
 
+async def overdue_events(
+    session: AsyncSession, start: datetime, end: datetime
+) -> list[OverdueLogEntry]:
+    """Return detected overdue episodes beginning during the interval."""
+    result = await session.exec(
+        select(OverdueLogEntry).where(
+            OverdueLogEntry.entry_type == "DETECTED",
+            OverdueLogEntry.overdue_at >= start,
+            OverdueLogEntry.overdue_at < end,
+        )
+    )
+    return list(result.all())
+
+
+async def overdue_onsets(
+    session: AsyncSession, start: datetime, end: datetime
+) -> list[timedelta]:
+    """Return how far into the interval each overdue episode began.
+
+    The onset is ``overdue_at - start`` for every DETECTED episode whose
+    ``overdue_at`` falls in ``[start, end)``; every episode has a DETECTED
+    row whether it is still open or already cleared.
+    """
+    events = await overdue_events(session, start, end)
+    return [event.overdue_at - start for event in events]
+
+
 async def get_entry_ids(session: AsyncSession) -> set[str]:
     """Return the IDs of all logged entries."""
     result = await session.exec(select(OverdueLogEntry.entry_id))
@@ -22,25 +49,6 @@ async def append_entries(
     """Insert and commit the entries."""
     session.add_all([_to_row(entry) for entry in entries])
     await session.commit()
-
-
-async def overdue_onsets(
-    session: AsyncSession, start: datetime, end: datetime
-) -> list[timedelta]:
-    """Return how far into the shift each overdue episode began.
-
-    The onset is ``overdue_at - start`` for every DETECTED episode whose
-    ``overdue_at`` falls in ``[start, end)``; every episode has a DETECTED
-    row whether it is still open or already cleared.
-    """
-    result = await session.exec(
-        select(OverdueLogEntry).where(
-            OverdueLogEntry.entry_type == "DETECTED",
-            OverdueLogEntry.overdue_at >= start,
-            OverdueLogEntry.overdue_at < end,
-        )
-    )
-    return [row.overdue_at - start for row in result.all()]
 
 
 def _to_row(entry: OverdueDetected | OverdueCleared) -> OverdueLogEntry:

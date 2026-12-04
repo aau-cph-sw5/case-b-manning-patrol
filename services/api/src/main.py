@@ -63,6 +63,7 @@ from .api.v2.routers import (
     health,
     patrol_record,
     patrol_session,
+    shift_summary,
     trains_stream,
 )
 from .db.ingest import load_reference_data
@@ -314,6 +315,7 @@ app.include_router(patrol_record.router, prefix=API_PREFIX_V2)
 app.include_router(patrol_session.router, prefix=API_PREFIX_V2)
 app.include_router(connection.router, prefix=API_PREFIX_V2)
 app.include_router(trains_stream.router, prefix=API_PREFIX_V2)
+app.include_router(shift_summary.router, prefix=API_PREFIX_V2)
 app.include_router(report_data.router, prefix=API_PREFIX_V2)
 
 
