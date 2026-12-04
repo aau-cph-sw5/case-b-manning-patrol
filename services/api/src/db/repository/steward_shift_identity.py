@@ -9,6 +9,23 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from src.db.models import StewardShiftIdentity
 
 
+async def find_steward_ref(
+    session: AsyncSession, android_id: UUID, shift_start: datetime
+) -> UUID | None:
+    """Return the steward's reference for this shift, or None if there is none.
+
+    Unlike ``get_or_create_steward_ref`` this never writes. None means the
+    steward sent nothing that shift, or the identity has been anonymized.
+    """
+    result = await session.exec(
+        select(StewardShiftIdentity.steward_ref).where(
+            StewardShiftIdentity.android_id == android_id,
+            StewardShiftIdentity.shift_start == shift_start,
+        )
+    )
+    return result.first()
+
+
 async def get_or_create_steward_ref(
     session: AsyncSession, android_id: UUID, shift_start: datetime
 ) -> UUID:
