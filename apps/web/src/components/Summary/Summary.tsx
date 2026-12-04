@@ -65,7 +65,7 @@ export default function Summary() {
       {loading && <p>Henter rapport…</p>}
       {error && <p role="alert">Kunne ikke hente rapporten: {error}</p>}
       <section className="summary-stations">
-        <BarCharts shiftDate={selectedDate} />
+        <BarCharts buckets={summary?.buckets} />
         <TrainManningPies
           manningPercent={summary?.manning_percent ?? null}
           m1m2ManningPercent={summary?.m1m2_manning_percent ?? null}
