@@ -71,10 +71,13 @@ function todayDateString(): string {
   return `${year}-${month}-${day}`
 }
 
-/** Combine a date (YYYY-MM-DD) and time (HH:MM) into ISO 8601 with an explicit +00:00 offset, e.g. 2026-09-21T10:05:00+00:00. */
-function toIsoWithOffset(date: string, time: string): string | null {
-  if (!DATE_PATTERN.test(date) || !TIME_PATTERN.test(time)) return null
-  const parsed = new Date(`${date}T${time}`)
+/**
+ * Combine the occurrence date and time into ISO 8601 with an explicit +00:00
+ * offset, e.g. 2026-09-21T10:05:00+00:00; null when either is missing or invalid.
+ */
+function occurredAtIso({ occurredDate, occurredTime }: AdjustmentFormValues): string | null {
+  if (!DATE_PATTERN.test(occurredDate) || !TIME_PATTERN.test(occurredTime)) return null
+  const parsed = new Date(`${occurredDate}T${occurredTime}`)
   if (Number.isNaN(parsed.getTime())) return null
   return parsed.toISOString().replace(/\.\d{3}Z$/, '+00:00')
 }
@@ -136,8 +139,7 @@ export function validateAdjustment(values: AdjustmentFormValues): FieldErrors {
 /** Build the POST body; beacon_id is null for facts without a beacon, target_event_id null when blank. */
 function toPayload(
   values: AdjustmentFormValues,
-  author: string,
-  occurredAt: string,
+  { author, occurredAt }: { author: string; occurredAt: string },
 ): AdjustmentEventCreate {
   const target = values.targetEventId.trim()
   return {
@@ -241,12 +243,12 @@ export function useAdjustmentForm() {
 
     const next = validateAdjustment(values)
     setErrors(next)
-    const occurredAt = toIsoWithOffset(values.occurredDate, values.occurredTime)
+    const occurredAt = occurredAtIso(values)
     if (Object.keys(next).length > 0 || occurredAt === null) return
 
     setSubmitting(true)
     try {
-      setStored(await postAdjustment(toPayload(values, author, occurredAt)))
+      setStored(await postAdjustment(toPayload(values, { author, occurredAt })))
     } catch (err: unknown) {
       setSubmitError(errorMessage(err, 'Justeringen kunne ikke gemmes.'))
     } finally {
