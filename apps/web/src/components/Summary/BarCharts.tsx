@@ -28,15 +28,15 @@ export default function BarCharts({
           series={[
             {
               type: 'bar',
-              data: chartBuckets.map((b) => b.overdue_count),
-              label: 'Overskredet',
-              color: '#d32f2f',
-            },
-            {
-              type: 'bar',
               data: chartBuckets.map((b) => b.at_risk_count),
               label: 'I risiko',
               color: '#fbc02d',
+            },
+            {
+              type: 'bar',
+              data: chartBuckets.map((b) => b.overdue_count),
+              label: 'Overskredet',
+              color: '#d32f2f',
             },
           ]}
           xAxis={[{ scaleType: 'band', data: chartBuckets.map((b) => b.label) }]}

@@ -5,13 +5,18 @@ export function useShiftSummary(day: string) {
   const [summary, setSummary] = useState<ShiftSummary | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [prevDay, setPrevDay] = useState(day)
 
-  useEffect(() => {
-    let cancelled = false
-
+  // Reset when the day changes: adjust state during render instead of in an effect
+  if (prevDay !== day) {
+    setPrevDay(day)
     setSummary(null)
     setError(null)
     setLoading(true)
+  }
+
+  useEffect(() => {
+    let cancelled = false
 
     getShiftSummary(day)
       .then((data) => {

@@ -14,10 +14,12 @@ class DurationBucket(BaseModel):
 
 
 class OverdueStationEvent(BaseModel):
-    """A station's first overdue event during the shift."""
+    """One overdue episode: an area at a station and when it began."""
 
     station_id: str
     station_name: str
+    area_id: str
+    area_kind: str
     overdue_at: datetime
 
 

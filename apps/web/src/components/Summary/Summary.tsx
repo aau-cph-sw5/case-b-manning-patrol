@@ -9,7 +9,8 @@ import DateSelector from './DateSelector.tsx'
 import EditButton from './EditButton.tsx'
 import ShiftDetails from './ShiftDetails.tsx'
 import TrainManningPies from './TrainManningPies.tsx'
-import { useShiftSummary } from './UseShiftSummary'
+import { useShiftSummary } from '@/hooks/useShiftSummary'
+import OverdueList from './OverdueList.tsx'
 
 
 function formatDateTime(value: string) {
@@ -55,6 +56,7 @@ export default function Summary() {
         />
         <ButtonToAdjustments day={selectedDate} />
       </header>
+      <div className="summary-body">
       {summary && (
         <ShiftDetails
           shiftDate={summary.shift_date}
@@ -78,6 +80,8 @@ export default function Summary() {
           m3m4ManningPercent={summary?.m3m4_manning_percent ?? null}
         />
       </section>
+      <OverdueList events={summary?.overdue_station_events ?? []} />
+      </div>
     </div>
   )
 }

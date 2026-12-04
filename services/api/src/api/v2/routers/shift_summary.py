@@ -99,26 +99,20 @@ def _build_overdue_station_events(
     events: list[OverdueLogEntry],
     station_names: dict[str, str],
 ) -> list[OverdueStationEvent]:
-    first_overdue_at: dict[str, datetime] = {}
-    for event in events:
-        station_id = event.station_id
-        if station_id is None:
-            raise HTTPException(
-                status_code=500,
-                detail=f"Missing station ID for overdue event {event.entry_id}",
-            )
-        first_overdue_at[station_id] = min(
-            first_overdue_at.get(station_id, event.overdue_at),
-            event.overdue_at,
-        )
+    """One entry per overdue episode, oldest first.
 
+    A station that went overdue several times during the shift appears once
+    per episode, each with its own ``overdue_at``.
+    """
     return [
         OverdueStationEvent(
-            station_id=station_id,
-            station_name=station_names.get(station_id, station_id),
-            overdue_at=overdue_at,
+            station_id=_require_station_id(event, station_names),
+            station_name=station_names[event.station_id or ""],
+            area_id=event.area_id,
+            area_kind=event.area_kind,
+            overdue_at=event.overdue_at,
         )
-        for station_id, overdue_at in sorted(first_overdue_at.items())
+        for event in sorted(events, key=lambda e: e.overdue_at)
     ]
 
 
