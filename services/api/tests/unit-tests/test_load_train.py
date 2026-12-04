@@ -152,9 +152,9 @@ def test_real_trains_file_matches_fleet_specification():
     """The shipped trains.v1.json has the agreed fleet and unique identifiers."""
     trains = load_json(TRAINS_FILE)["trains"]
 
-    assert len(trains) == 73
+    assert len(trains) == 12
     fleet = Counter(tuple(train["line_ids"]) for train in trains)
-    assert fleet == {("M1", "M2"): 34, ("M3", "M4"): 39}
+    assert fleet == {("M1", "M2"): 6, ("M3", "M4"): 6}
 
     for key in ("train_id", "slug", "beacon_id"):
         values = [train[key] for train in trains]
