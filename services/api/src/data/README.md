@@ -107,8 +107,13 @@ Steward phones use the base `880e8400-e29b-41d4-a716-44665544` with suffix
 `0001`–`0008` (`android-1` … `android-8`). The Android app's development mock
 (`MOCK_ANDROID_ID` in `apps/android/src/fixtures/mockBeacons.ts`,
 `660e8400-e29b-41d4-a716-446655440000`) is registered as `mock-app`, so the
-unmodified mock app can send events to a dev server. Device IDs never collide
-with beacon or train IDs; `test_load_android.py` checks this.
+unmodified mock app can send events to a dev server. The fixture replay also
+sends each mock train's events as that train's own steward: base
+`990e8400-e29b-41d4-a716-44665544` with suffix `0001`–`000c`
+(`mock-steward-1` … `mock-steward-12`, one per train in `trains.v1.json`,
+mirrored by `MOCK_STEWARD_IDS` in the app), so the dashboard train card fills up
+without any single device being on several trains at once. Device IDs never
+collide with beacon or train IDs; `test_load_android.py` checks this.
 
 # Shift schedule
 
