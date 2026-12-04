@@ -1,7 +1,8 @@
 """Print the compliance picture of a past shift, rebuilt from the stored record.
 
 Run with ``uv run reconstruct --date YYYY-MM-DD``. ``--known-at`` limits the
-picture to events the backend had received by that time, and ``--json``
+picture to events and adjustments the backend had recorded by that time, and
+``--json``
 prints machine-readable output instead of a table. The database is only read,
 never written.
 """
@@ -20,6 +21,7 @@ from src.domain.compliance import CompliancePicture
 from src.domain.coverage import AreaCoverageReport, OverdueEpisode
 from src.domain.train_manning import TrainManningReport
 from src.services.compliance.reconstruction import ComplianceReconstructor
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
 from src.services.shared.shift_schedule import ShiftSchedule
 from src.services.station_coverage.coverage_service import CoverageService
@@ -76,9 +78,12 @@ def build_reconstructor(shift_schedule: ShiftSchedule) -> ComplianceReconstructo
         time_until_next_needed_patrol=TIME_UNTIL_NEXT_NEEDED_PATROL,
         min_qualifying_durations=MIN_QUALIFYING_DURATIONS,
     )
+    event_log = EventLog(shift_schedule)
     return ComplianceReconstructor(
-        coverage_service=CoverageService(builder, rule),
-        manning_service=TrainManningService(builder, TrainManningEvaluator()),
+        coverage_service=CoverageService(builder, rule, event_log),
+        manning_service=TrainManningService(
+            builder, TrainManningEvaluator(), event_log
+        ),
         shift_schedule=shift_schedule,
     )
 
