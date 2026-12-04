@@ -1,0 +1,74 @@
+{
+	"openapi": "3.0.0",
+	"info": {
+		"title": "Stewards API",
+		"description": "Backend API contract for the registry of steward devices (Android phones). The web dashboard uses it to pick the android_id an adjustment event is about.",
+		"version": "2.12.0"
+	},
+	"servers": [
+		{
+			"url": "http://localhost:8000",
+			"description": "Local development"
+		}
+	],
+	"paths": {
+		"/api/v2/stewards": {
+			"get": {
+				"summary": "List registered steward devices",
+				"description": "Returns every registered Android device with its label. Requires the `adjustment_event_send` permission: 401 without a bearer token, 403 without the permission.",
+				"responses": {
+					"200": {
+						"description": "The registered steward devices",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StewardList"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Missing or malformed bearer token"
+					},
+					"403": {
+						"description": "Authenticated role lacks the `adjustment_event_send` permission"
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"StewardList": {
+				"type": "object",
+				"properties": {
+					"stewards": {
+						"type": "array",
+						"description": "Every registered device, in no guaranteed order.",
+						"items": {
+							"$ref": "#/components/schemas/Steward"
+						}
+					}
+				},
+				"required": ["stewards"]
+			},
+			"Steward": {
+				"type": "object",
+				"properties": {
+					"android_id": {
+						"type": "string",
+						"format": "uuid",
+						"description": "The steward's device identifier; the value to send as android_id in ingestion and adjustment events.",
+						"example": "880e8400-e29b-41d4-a716-446655440001"
+					},
+					"label": {
+						"type": "string",
+						"description": "Human-readable device label.",
+						"example": "android-1"
+					}
+				},
+				"required": ["android_id", "label"]
+			}
+		}
+	}
+}
