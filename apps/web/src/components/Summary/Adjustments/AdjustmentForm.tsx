@@ -1,5 +1,6 @@
 /** Page at `/summary/adjustments` for appending an adjustment event to the summary's shift. */
 import './AdjustmentForm.css'
+import '../EditButton.css'
 
 import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -197,18 +198,13 @@ export default function AdjustmentForm() {
           <span className="logo">METRO</span>
         </div>
         <nav className="topbar-right" aria-label="Visninger">
-          <a className="topbar-button" href={backToSummary}>
+          <a className="summary-edit-button" href={backToSummary}>
             Tilbage til oversigten
           </a>
         </nav>
       </header>
       <main className="adjustment-content">
         <h1>Tilføj justering</h1>
-        <p className="adjustment-intro">
-          Justeringen gemmes som en separat hændelse i det append-only lager;
-          den oprindelige hændelse ændres eller slettes ikke. Justeringer kan
-          tilføjes for alle datoer, og oversigten genberegnes med justeringen.
-        </p>
         {stored ? (
           <div className="adjustment-success" role="status">
             <p>Justeringen er gemt (id: {stored.adjustment_id}).</p>
