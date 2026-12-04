@@ -37,14 +37,24 @@
   line-height: 1;
 }
 
-/* Right column of the summary grid: holds the station bar chart card */
+/* Scrollable content area below the top bar, so the page scrolls when the
+   overdue list is long and the charts keep their natural height */
+.summary-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Row with the station bar chart card and the manning pies */
 .summary-stations {
+  flex: none;
   display: flex;
   gap: 16px;
   padding: 24px 32px;
   box-sizing: border-box;
   align-items: stretch;
-  overflow: auto;
 }
 /* Banner under the top bar while edit mode is on; placeholder until editing is built */
 .edit-mode-notice {

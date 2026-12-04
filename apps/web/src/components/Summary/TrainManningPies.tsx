@@ -1,8 +1,7 @@
 /**
  * The three train manning pies on the summary page (all lines, M1/M2, M3/M4),
- * fed live by the trains SSE stream.
+ * showing historical manning percentages for the selected shift.
  */
-import { useTrainStream } from '@/hooks/useTrainStream'
 import { LINE_GROUP_ROUTES, ROUTE_COLORS } from '@/utils/lineGroup'
 import ManningPieChart from './ManningPieChart'
 
@@ -40,26 +39,31 @@ function LineBadges({ groups }: { groups: string[][] }) {
  * stacked on the right. Shows the last saved update until the stream sends
  * one, and a notice while the connection is down.
  */
-export default function TrainManningPies() {
-  const { trainsUpdate, error } = useTrainStream()
-
+export default function TrainManningPies({
+  manningPercent,
+  m1m2ManningPercent,
+  m3m4ManningPercent,
+}: {
+  manningPercent: number | null
+  m1m2ManningPercent: number | null
+  m3m4ManningPercent: number | null
+}) {
   return (
     <section className=" card train-manning-pies">
-      {error && <p className="stream-error">Forbindelsen er afbrudt, prøver igen…</p>}
       <ManningPieChart
         title={<LineBadges groups={[LINE_GROUP_ROUTES['M1/M2'], LINE_GROUP_ROUTES['M3/M4']]} />}
-        percent={trainsUpdate?.manning_percent ?? null}
+        percent={manningPercent}
         size={300}
       />
       <div className="train-manning-pies-groups">
         <ManningPieChart
           title={<LineBadges groups={[LINE_GROUP_ROUTES['M1/M2']]} />}
-          percent={trainsUpdate?.m1m2_manning_percent ?? null}
+          percent={m1m2ManningPercent}
           size={160}
         />
         <ManningPieChart
           title={<LineBadges groups={[LINE_GROUP_ROUTES['M3/M4']]} />}
-          percent={trainsUpdate?.m3m4_manning_percent ?? null}
+          percent={m3m4ManningPercent}
           size={160}
         />
       </div>

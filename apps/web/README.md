@@ -78,7 +78,15 @@ Select the shift's Copenhagen start date and choose **Hent rapport** to load
 the overview from `GET /api/v2/report_data` without `known_at`. Use **Hent igen**
 to include late events and corrections. The page shows the shift boundaries in
 Danish local time and flags partial reports when `as_of` precedes the shift
-end. See the [Report API contract](../../contracts/api/v2/report/README.md).
+end. The train table shows staffed and running time by train, grouped by line.
+The station table shows coverage per patrol area at the evaluation time. See the
+[Report API contract](../../contracts/api/v2/report/README.md).
+
+After loading a report, select **Udskriv / gem som PDF** and choose the
+numbered sections to include. All sections are selected initially. Choose
+**Fortsæt til udskrift** to print or save as PDF in the browser. The A4
+layout keeps the original section numbers and hides navigation and controls.
+If the period section is omitted, the export still identifies the shift and evaluation time.
 
 ## Available Scripts
 

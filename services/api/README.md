@@ -97,8 +97,8 @@ full setup: `docker-compose.yml` defines the local PostgreSQL container
 ## Reconstructing a past shift
 
 `uv run reconstruct` rebuilds station coverage and train manning for one
-shift from the stored events, using the same calculation as the live
-dashboard. It only reads the database from `DATABASE_URL`.
+shift from the stored events and supervisor adjustments, using the same
+calculation as the live dashboard. It only reads the database from `DATABASE_URL`.
 
 ```bash
 uv run reconstruct --date 2026-11-03
@@ -111,16 +111,21 @@ uv run reconstruct --date 2026-11-03 --json
   Events are placed in the shift by when the phone saw them
   (`device_timestamp`).
 - `--known-at` reproduces the picture as it was known at that moment: only
-  events the backend had received by then (`server_timestamp`) are used, and
-  the shift is evaluated no later than that time. It must include a timezone.
-  Without it, every stored event counts, including ones that arrived late.
+  events and adjustments the backend had recorded by then (`server_timestamp`)
+  are used, and the shift is evaluated no later than that time. It must
+  include a timezone. Without it, everything stored counts, including events
+  that arrived late and later corrections.
 - `--json` prints machine-readable output with times in UTC; the default
   table shows local times.
 - A shift that has not started yet exits with status 1.
 
 The reconstruction uses today's stations, patrol areas, trains and patrol
-rules, and does not apply adjustments.  
-  
+rules. Adjustments are applied the same way as on the live dashboard: a
+correction replaces the event it targets (the latest correction wins), and an
+untargeted adjustment adds a missing event. An added event is only counted
+when the steward has an identity for that shift, so it is left out once the
+identity has been anonymized.
+
 ## Change of data
 
 `src/data/` holds the reference data the system is built around: the metro

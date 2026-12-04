@@ -29,6 +29,7 @@ from src.services.event_store.event_producer import (
     TargetEventNotFoundError,
 )
 from src.services.patrol_record.record_builder import RecordBuildError
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
 from src.services.shared.shift_schedule import ShiftSchedule
 from src.services.station_coverage.at_risk_tracker import AtRiskTracker
@@ -56,12 +57,15 @@ from src.services.train_manning.trains_update_presenter import TrainsUpdatePrese
 from .api.v2.routers import (
     adjustment,
     at_risk_tracker,
+    beacon,
     config,
     connection,
     dashboard_stream,
     health,
     patrol_record,
     patrol_session,
+    shift_summary,
+    steward,
     trains_stream,
 )
 from .db.ingest import load_reference_data
@@ -132,7 +136,8 @@ async def _start_monitoring_services(
     sse_broadcaster = SseCoverageBroadcaster()
     overdue_tracker = OverdueTracker()
     at_risk_tracker = AtRiskTracker()
-    service = CoverageService(builder, rule)
+    event_log = EventLog(shift_schedule)
+    service = CoverageService(builder, rule, event_log)
     coverage_updater = CoverageUpdater(
         service=service,
         overdue_tracker=overdue_tracker,
@@ -142,7 +147,9 @@ async def _start_monitoring_services(
         clock=lambda: datetime.now(UTC),
         shift_schedule=shift_schedule,
     )
-    train_manning_service = TrainManningService(builder, TrainManningEvaluator())
+    train_manning_service = TrainManningService(
+        builder, TrainManningEvaluator(), event_log
+    )
     train_manning_broadcaster = SseTrainManningBroadcaster()
     train_manning_updater = TrainManningUpdater(
         service=train_manning_service,
@@ -303,6 +310,7 @@ async def validation_exception_handler(_: Request, error: RequestValidationError
 
 app.include_router(adjustment.router, prefix=API_PREFIX_V2)
 app.include_router(at_risk_tracker.router, prefix=API_PREFIX_V2)
+app.include_router(beacon.router, prefix=API_PREFIX_V2)
 app.include_router(config.router, prefix=API_PREFIX_V2)
 app.include_router(dashboard_stream.router, prefix=API_PREFIX_V2)
 app.include_router(health.router, prefix=API_PREFIX_V2)
@@ -310,6 +318,8 @@ app.include_router(patrol_record.router, prefix=API_PREFIX_V2)
 app.include_router(patrol_session.router, prefix=API_PREFIX_V2)
 app.include_router(connection.router, prefix=API_PREFIX_V2)
 app.include_router(trains_stream.router, prefix=API_PREFIX_V2)
+app.include_router(shift_summary.router, prefix=API_PREFIX_V2)
+app.include_router(steward.router, prefix=API_PREFIX_V2)
 app.include_router(report_data.router, prefix=API_PREFIX_V2)
 
 

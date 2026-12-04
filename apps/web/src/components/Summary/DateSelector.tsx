@@ -20,6 +20,14 @@ export default function DateSelector({
   const errorId = useId()
   const [error, setError] = useState<string | null>(null)
   const [draft, setDraft] = useState(value)
+  const [prevValue, setPrevValue] = useState(value)
+
+  // Keep the draft in sync when the value changes from outside: adjust during
+  // render instead of in an effect
+  if (prevValue !== value) {
+    setPrevValue(value)
+    setDraft(value)
+  }
 
   useEffect(() => {
     const closeOnOutsideClick = (event:PointerEvent) => {
@@ -32,8 +40,6 @@ export default function DateSelector({
     document.addEventListener('pointerdown', closeOnOutsideClick)
       return () => document.removeEventListener( 'pointerdown', closeOnOutsideClick)
   }, [])
-
-  useEffect(() => setDraft(value), [value])
 
   /** Open the native calendar dropdown; focus the input where showPicker is unavailable. */
   const openCalendar = () => {

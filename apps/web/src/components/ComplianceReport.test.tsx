@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import App from '../App'
 
@@ -16,7 +16,14 @@ vi.mock('../api/atRiskCountApi', () => ({
 }))
 
 const shift = { start: '2026-11-02T23:00:00Z', end: '2026-11-03T22:59:00Z' }
-const figures = { manning_percent: 70, m1m2_manning_percent: 80, m3m4_manning_percent: null }
+const runningTrain = { manned_ratio: 0.625, manned_time: 4500, running_time: 7200 }
+const figures = {
+  manning_percent: 70,
+  m1m2_manning_percent: 80,
+  m3m4_manning_percent: null,
+  stations: [],
+  trains: [],
+}
 
 afterEach(() => {
   cleanup()
@@ -85,7 +92,10 @@ it('links the dashboard and shift summary to the standalone report for administr
 it('waits for submission before fetching and refreshes a partial report', async () => {
   const fetchMock = vi.fn()
     .mockResolvedValueOnce(Response.json({ shift, ...figures, as_of: '2026-11-03T10:00:00Z' }))
-    .mockResolvedValueOnce(Response.json({ shift, ...figures, as_of: shift.end, manning_percent: 75 }))
+    .mockResolvedValueOnce(Response.json({
+      shift, ...figures, as_of: shift.end, manning_percent: 75,
+      trains: [{ train_id: 't2', slug: 'train-2', line: ['M1'], ...runningTrain }],
+    }))
   vi.stubGlobal('fetch', fetchMock)
   openReport()
   await act(async () => {
@@ -101,16 +111,120 @@ it('waits for submission before fetching and refreshes a partial report', async 
   expect(screen.getByText(/3\. nov\. 2026, 23\.59/).getAttribute('datetime')).toBe(shift.end)
   expect(screen.getByText(/70\s*%/)).toBeTruthy()
   expect(screen.getByText('Ingen køretid')).toBeTruthy()
+  expect(screen.getByText('Ingen togdata for vagten.')).toBeTruthy()
+  expect(screen.getByText('Ingen patruljeområder i rapporten.')).toBeTruthy()
 
   fireEvent.click(screen.getByRole('button', { name: 'Hent igen' }))
   expect(await screen.findByText(/75\s*%/)).toBeTruthy()
   expect(screen.queryByText(/Tallene dækker kun en del af vagten/)).toBeNull()
+  const trainTable = within(screen.getByRole('table', { name: '4. Togdetaljer' }))
+  expect(trainTable.getByRole('rowheader', { name: 'train-2' })).toBeTruthy()
+  expect(trainTable.queryByRole('rowheader', { name: 'M3/M4' })).toBeNull()
+  expect(screen.getByText('Ingen patruljeområder i rapporten.')).toBeTruthy()
   expect(fetchMock).toHaveBeenCalledTimes(2)
   for (const [url, request] of fetchMock.mock.calls) {
     expect(url).toBe('/api/v2/report_data?date=2026-11-03')
     expect(request.headers.get('Authorization')).toBe('Bearer operations_administrator')
     expect(request.cache).toBe('no-store')
   }
+})
+
+it('shows train totals once per train and groups coverage areas by station', async () => {
+  const trains = [
+    { train_id: 't10', slug: 'train-10', line: ['M1', 'M2'], ...runningTrain },
+    { train_id: 't2', slug: 'train-2', line: ['M1'], ...runningTrain },
+    { train_id: 't3', slug: 'train-3', line: ['M3'], ...runningTrain },
+    { train_id: 't4', slug: 'train-4', line: ['M1', 'M4'], ...runningTrain },
+    { train_id: 't5', slug: 'train-5', line: [], manned_ratio: null, manned_time: 0, running_time: 0 },
+  ]
+  const stations = [
+    { station_id: 'empty', name: 'Station uden områder', line: [], areas: [] },
+    {
+      station_id: 'unassigned', name: 'Station uden linje', line: [],
+      areas: [{ area_id: 'p3', area_type: 'platform', coverage_status: 'compliant' }],
+    },
+    {
+      station_id: 'test',
+      name: 'Teststation',
+      line: ['M1', 'M2'],
+      areas: [
+        { area_id: 'p1', area_type: 'platform', coverage_status: 'compliant' },
+        { area_id: 'p2', area_type: 'platform', coverage_status: 'overdue' },
+        { area_id: 'c1', area_type: 'concourse', coverage_status: 'compliant' },
+      ],
+    },
+  ]
+  const asOf = '2026-11-03T10:00:00Z'
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+    Response.json({ ...figures, shift, as_of: asOf, trains, stations }),
+  ))
+  openReport()
+  selectDate()
+  submitReport()
+
+  const trainTable = within(await screen.findByRole('table', { name: '4. Togdetaljer' }))
+  const trainNames = trainTable.getAllByRole('rowheader', { name: /^train-/ })
+  expect(trainNames.map((header) => header.textContent)).toEqual([
+    'train-2', 'train-10', 'train-3', 'train-4', 'train-5',
+  ])
+  expect(trainTable.getByRole('rowheader', { name: 'M1/M2 og M3/M4' })).toBeTruthy()
+  expect(trainTable.getByRole('rowheader', { name: 'Uden linjegruppe' })).toBeTruthy()
+  expect(trainTable.getByRole('row', { name: /train-2 M1 1 t 15 min 0 sek 2 t 0 min 0 sek 62,5\s*%/ })).toBeTruthy()
+  expect(trainTable.getByRole('row', { name: /train-5.*Ingen køretid/ })).toBeTruthy()
+
+  const patrol = screen.getByRole('table', { name: '3. Stationspatruljering', description: /11\.00/ })
+  const station = within(patrol).getByRole('rowheader', { name: 'Teststation' })
+  expect(station.getAttribute('rowspan')).toBe('3')
+  expect(within(patrol).getByRole('row', { name: 'Teststation M1, M2 Perron 1 Inden for fristen' })).toBeTruthy()
+  expect(within(patrol).getByRole('row', { name: 'Perron 2 Overskredet' })).toBeTruthy()
+  expect(within(patrol).getByRole('row', { name: 'Forhal Inden for fristen' })).toBeTruthy()
+  expect(within(patrol).getByRole('row', { name: 'Station uden linje — Perron Inden for fristen' })).toBeTruthy()
+  expect(within(patrol).queryByText('Station uden områder')).toBeNull()
+})
+
+it('prints the selected sections and keeps the full report on screen', async () => {
+  const asOf = '2026-11-03T10:00:00Z'
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ shift, ...figures, as_of: asOf })))
+  const print = vi.fn(() => {
+    const included = screen.getAllByRole('region').filter((section) =>
+      !section.hasAttribute('data-print-excluded'),
+    )
+    expect(included.map((section) => section.getAttribute('aria-labelledby'))).toEqual([
+      'report-manning', 'report-calculation',
+    ])
+    expect(document.querySelector('.compliance-report-print-context')?.textContent).toContain('Delvis rapport')
+  })
+  vi.stubGlobal('print', print)
+  openReport()
+  selectDate()
+  submitReport()
+
+  const exportButton = await screen.findByRole('button', { name: 'Udskriv / gem som PDF' })
+  const nativeDialog = screen.getByRole<HTMLDialogElement>('dialog', { hidden: true })
+  nativeDialog.showModal = () => { nativeDialog.open = true }
+  nativeDialog.close = () => { nativeDialog.open = false }
+  fireEvent.click(exportButton)
+
+  const dialog = within(screen.getByRole('dialog', { name: 'Vælg afsnit til PDF' }))
+  const checkboxes = dialog.getAllByRole<HTMLInputElement>('checkbox')
+  expect(checkboxes).toHaveLength(6)
+  expect(checkboxes.every(({ checked }) => checked)).toBe(true)
+  for (const checkbox of checkboxes) fireEvent.click(checkbox)
+  const confirm = dialog.getByRole<HTMLButtonElement>('button', { name: 'Fortsæt til udskrift' })
+  expect(confirm.disabled).toBe(true)
+  fireEvent.click(dialog.getByRole('button', { name: 'Annuller' }))
+  expect(print).not.toHaveBeenCalled()
+
+  fireEvent.click(exportButton)
+  expect(checkboxes.every(({ checked }) => checked)).toBe(true)
+  for (const checkbox of checkboxes) fireEvent.click(checkbox)
+  fireEvent.click(dialog.getByRole('checkbox', { name: '2. Togbemanding' }))
+  fireEvent.click(dialog.getByRole('checkbox', { name: '5. Beregningsgrundlag' }))
+  fireEvent.click(confirm)
+
+  expect(print).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getAllByRole('region')).toHaveLength(6)
 })
 
 it.each(['success', 'failure'])('ignores a delayed %s for the previous date', async (outcome) => {
@@ -143,7 +257,7 @@ it.each(['success', 'failure'])('ignores a delayed %s for the previous date', as
   expect(screen.queryByText(/70\s*%/)).toBeNull()
 
   selectDate('')
-  expect(screen.queryByRole('region', { name: 'Rapportoversigt' })).toBeNull()
+  expect(screen.queryByRole('region', { name: '1. Rapportperiode' })).toBeNull()
 })
 
 it.each([
@@ -160,7 +274,7 @@ it.each([
   selectDate()
   submitReport()
   expect((await screen.findByRole('alert')).textContent).toBe(message)
-  expect(screen.queryByRole('region', { name: 'Rapportoversigt' })).toBeNull()
+  expect(screen.queryByRole('region', { name: '1. Rapportperiode' })).toBeNull()
 })
 
 it('shows a connection error when fetch fails', async () => {
