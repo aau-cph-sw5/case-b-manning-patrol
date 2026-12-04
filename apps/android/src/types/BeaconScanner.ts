@@ -21,4 +21,14 @@ export type BeaconScanner = {
    * applying the random scanner's real-time confirmation delays.
    */
   eventsAreConfirmed?: boolean;
+  /**
+   * Whether an event is this device's own connection, so it belongs in the
+   * local patrol history.
+   *
+   * Scanners that only ever report the phone's own connections can omit this
+   * and every event counts as its own. The fixture replay implements it
+   * because some of its events are sent as other mock stewards (to man trains
+   * on the dashboard) and must not appear in this phone's history.
+   */
+  isOwnEvent?: (event: BeaconConnectionEvent) => boolean;
 };

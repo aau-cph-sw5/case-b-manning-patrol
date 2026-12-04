@@ -15,6 +15,11 @@ export type BeaconConnectionEvent = {
   event: BeaconEventKind;
   beacon_id: string;
   /**
+   * Which steward sends this event; absent means the phone itself
+   * (`MOCK_ANDROID_ID`). Mock fixtures set it to replay several stewards.
+   */
+  android_id?: string;
+  /**
    * Device time as ISO 8601 UTC with milliseconds, e.g. "2026-05-30T03:08:13.000Z".
    * The phone is the source of truth for event time (ADR-0004).
    */
