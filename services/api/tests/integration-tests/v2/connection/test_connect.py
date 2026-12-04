@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-ANDROID_ID = "660e8400-e29b-41d4-a716-446655440001"
+ANDROID_ID = "880e8400-e29b-41d4-a716-446655440001"
 BEACON_ID = "550e8400-e29b-41d4-a716-446655440000"
 TIMESTAMP = "2026-09-21T10:00:00+00:00"
 
@@ -104,6 +104,22 @@ def test_connect_rejects_non_uuid_android_id(client):
     )
 
     assert response.status_code == 400
+    error = response.json()
+    assert isinstance(error["code"], str)
+    assert isinstance(error["message"], str)
+
+
+def test_connect_rejects_unregistered_android_id(client):
+    response = client.post(
+        "/api/v2/connection/connect",
+        json={
+            "android_id": "880e8400-e29b-41d4-a716-446655440099",
+            "beacon_id": BEACON_ID,
+            "timestamp": TIMESTAMP,
+        },
+    )
+
+    assert response.status_code == 404
     error = response.json()
     assert isinstance(error["code"], str)
     assert isinstance(error["message"], str)

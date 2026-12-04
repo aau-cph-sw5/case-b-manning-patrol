@@ -98,6 +98,7 @@
   gap: 16px;
   margin: 12px 32px;
   flex: none;
+  flex-wrap: wrap;
 }
 
 .legend-row .legend-box {
@@ -109,6 +110,15 @@
 .legend-row .nav-pill {
   flex: none;
   width: min(347px, 100%);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the offline pill sizes to its text instead of matching the sidebar width */
+.legend-row .nav-pill.offline {
+  width: auto;
+  max-width: 100%;
 }
 
 /* main layout: sidebar column + station grid; the page is fixed and nothing scrolls

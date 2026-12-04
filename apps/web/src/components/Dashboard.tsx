@@ -5,7 +5,7 @@ import StationCard from './StationCard.tsx'
 import TrainCard from './TrainCard.tsx'
 import LineGroupFilter from './LineGroupFilter.tsx'
 import ButtonToSummary from './ButtonToSummary.tsx'
-import ComplianceReport from './ComplianceReport.tsx'
+import ButtonToComplianceReport from './ButtonToComplianceReport.tsx'
 import { stationServesLineGroup, type LineGroupSelection } from '../utils/lineGroup.ts'
 import {
   formatRemaining,
@@ -18,7 +18,6 @@ import { useNow } from '../hooks/useNow.ts'
 import { RiskTime, setRiskTime } from '../settings.ts'
 import { getAtRiskThreshold, setAtRiskThreshold } from '../api/configApi.ts'
 import { getAtRiskCount } from '../api/atRiskCountApi.ts'
-import { canViewHistoricalData } from '../api/auth.ts'
 import { toViewStations } from '../api/dashboardMapper.ts'
 import { useDashboardStream } from '../hooks/useDashboardStream'
 import { useTrainStream } from '../hooks/useTrainStream'
@@ -116,7 +115,7 @@ export default function Dashboard() {
           <span className="last-updated">Sidst opdateret: {formatTimestamp(lastUpdated)}</span>
         </div>
         <div className="topbar-right">
-          {canViewHistoricalData() && <ComplianceReport />}
+          <ButtonToComplianceReport />
           <ButtonToSummary />
           <LineGroupFilter selected={selection} onSelect={setSelection} />
         </div>

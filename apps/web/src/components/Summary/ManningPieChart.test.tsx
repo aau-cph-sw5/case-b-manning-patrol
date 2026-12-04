@@ -137,7 +137,7 @@ describe('slices', () => {
 
   it('colours manned green and unmanned red', () => {
     const { slices } = renderPie(50)
-    expect(slices.map((slice) => slice.color)).toEqual(['#8fdca8', '#f5a3a3'])
+    expect(slices.map((slice) => slice.color)).toEqual(['#007d55', '#d32f2f'])
   })
 })
 
