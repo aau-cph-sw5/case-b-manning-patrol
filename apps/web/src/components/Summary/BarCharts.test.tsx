@@ -1,48 +1,52 @@
 // @vitest-environment jsdom
-import { cleanup, render, waitFor } from '@testing-library/react'
-
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { getCoverageSummary } from '@/api/coverageSummaryApi'
+import type { DurationBucket } from '@/api/shiftSummaryApi'
 
 import BarCharts from './BarCharts'
 
-vi.mock('@/api/coverageSummaryApi', () => ({ getCoverageSummary: vi.fn() }))
-
-vi.mock('@mui/x-charts/BarChart', () => ({ BarChart: () => null }))
+vi.mock('@mui/x-charts/BarChart', () => ({
+  BarChart: ({
+    series,
+    xAxis,
+  }: {
+    series: unknown[]
+    xAxis: unknown[]
+  }) => (
+    <div
+      data-testid="bar-chart"
+      data-series={JSON.stringify(series)}
+      data-x-axis={JSON.stringify(xAxis)}
+    />
+  ),
+}))
 
 afterEach(() => {
   cleanup()
-  vi.resetAllMocks()
 })
 
 describe('BarCharts', () => {
-  it('fetches the summary of the shift starting on the selected date', async () => {
-    vi.mocked(getCoverageSummary).mockResolvedValue({
-      shift_start: '2026-11-27T00:00:00Z',
-      buckets: [],
-    })
+  it('renders the buckets received from the shift summary', () => {
+    const buckets: DurationBucket[] = [
+      { label: '0:00-0:59', overdue_count: 2, at_risk_count: 1 },
+      { label: '1:00-1:59', overdue_count: 0, at_risk_count: 3 },
+    ]
 
-    render(<BarCharts shiftDate="2026-11-27" />)
+    render(<BarCharts buckets={buckets} />)
 
-    await waitFor(() =>
-      expect(getCoverageSummary).toHaveBeenCalledWith('2026-11-27T12:00:00Z'),
-    )
+    const chart = screen.getByTestId('bar-chart')
+    expect(chart.getAttribute('data-series')).toContain('"data":[2,0]')
+    expect(chart.getAttribute('data-series')).toContain('"data":[1,3]')
+    expect(chart.getAttribute('data-x-axis')).toContain('0:00-0:59')
+    expect(chart.getAttribute('data-x-axis')).toContain('1:00-1:59')
   })
 
-  it('refetches when the selected date changes', async () => {
-    vi.mocked(getCoverageSummary).mockResolvedValue({
-      shift_start: '2026-11-27T00:00:00Z',
-      buckets: [],
-    })
+  it('renders an empty first-hour bucket when no summary buckets are available', () => {
+    render(<BarCharts />)
 
-    const { rerender } = render(<BarCharts shiftDate="2026-11-27" />)
-    await waitFor(() => expect(getCoverageSummary).toHaveBeenCalledTimes(1))
-
-    rerender(<BarCharts shiftDate="2026-11-26" />)
-
-    await waitFor(() =>
-      expect(getCoverageSummary).toHaveBeenCalledWith('2026-11-26T12:00:00Z'),
-    )
+    const chart = screen.getByTestId('bar-chart')
+    expect(chart.getAttribute('data-series')).toContain('"data":[0]')
+    expect(chart.getAttribute('data-x-axis')).toContain('0:00-0:59')
   })
 })
