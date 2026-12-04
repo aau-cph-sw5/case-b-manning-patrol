@@ -3,6 +3,8 @@ import { areaLabel } from '../api/patrolAreaLabel'
 import type { ReportData } from '../api/reportDataApi'
 import { LINE_GROUPS, LINE_GROUP_ROUTES } from '../utils/lineGroup'
 import { formatReportManning, formatReportTime } from '../utils/reportFormat'
+import ComplianceReportSection from './ComplianceReportSection'
+import type { ReportSectionId } from './complianceReportSections'
 import './ComplianceReportDetails.css'
 
 const trainOrder = new Intl.Collator('da-DK', { numeric: true })
@@ -70,7 +72,7 @@ function TrainTable({ trains }: { trains: ReportData['trains'] }) {
 
 function StationRows({ station }: { station: ReportData['stations'][number] }) {
   return (
-    <tbody>
+    <tbody className="compliance-report-station">
       {station.areas.map((area, index) => (
         <tr key={area.area_id} data-coverage={area.coverage_status}>
           {index === 0 && (
@@ -109,20 +111,21 @@ function StationTable({ stations }: { stations: ReportData['stations'] }) {
 }
 
 /** Render the selected shift's staffing totals and each patrol area's status at evaluation time. */
-export default function ComplianceReportDetails({ report }: { report: ReportData }) {
+export default function ComplianceReportDetails({ report, excludedSections }: {
+  report: ReportData
+  excludedSections: ReadonlySet<ReportSectionId>
+}) {
   return (
     <>
-      <section className="card compliance-report-result compliance-report-details" aria-labelledby="report-patrol">
-        <h2 id="report-patrol">Stationspatruljering</h2>
+      <ComplianceReportSection id="report-patrol" excludedSections={excludedSections}>
         <p id="report-patrol-time">
           Status pr. område ved <time dateTime={report.as_of}>{formatReportTime(report.as_of)}</time> (dansk tid).
         </p>
         <StationTable stations={report.stations} />
-      </section>
-      <section className="card compliance-report-result compliance-report-details" aria-labelledby="report-trains">
-        <h2 id="report-trains">Togdetaljer</h2>
+      </ComplianceReportSection>
+      <ComplianceReportSection id="report-trains" excludedSections={excludedSections}>
         <TrainTable trains={report.trains} />
-      </section>
+      </ComplianceReportSection>
     </>
   )
 }
