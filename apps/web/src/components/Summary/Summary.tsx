@@ -2,6 +2,7 @@
 import './Summary.css'
 import { useState } from 'react'
 import ButtonToComplianceReport from '../ButtonToComplianceReport.tsx'
+import ButtonToAdjustments from './Adjustments/ButtonToAdjustments.tsx'
 import ButtonToDashboard from './ButtonToDashboard.tsx'
 import BarCharts from './BarCharts.tsx'
 import DateSelector from './DateSelector.tsx'
@@ -25,7 +26,11 @@ export default function Summary() {
   const today = new Date().toISOString().slice(0, 10)
   const yesterday = new Date(`${today}T00:00:00Z`)
   yesterday.setUTCDate(yesterday.getUTCDate() - 1)
-  const [selectedDate, setSelectedDate] = useState(yesterday.toISOString().slice(0, 10))
+  const [selectedDate, setSelectedDate] = useState(
+    () =>
+      new URLSearchParams(window.location.search).get('day') ??
+      yesterday.toISOString().slice(0, 10),
+  )
   const [editing, setEditing] = useState(false)
   const { summary, error, loading } = useShiftSummary(selectedDate)
 
@@ -48,6 +53,7 @@ export default function Summary() {
           editing={editing}
           onToggle={() => setEditing((current) => !current)}
         />
+        <ButtonToAdjustments day={selectedDate} />
       </header>
       {summary && (
         <ShiftDetails
