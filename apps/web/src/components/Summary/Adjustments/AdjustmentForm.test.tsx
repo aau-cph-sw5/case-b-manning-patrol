@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { postAdjustment } from '@/api/adjustmentApi'
+import { postAdjustment, type AdjustmentEventStored } from '@/api/adjustmentApi'
 import { getBeacons } from '@/api/beaconsApi'
 import { getStewards } from '@/api/stewardsApi'
 
@@ -51,31 +51,64 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+/** Build the backend's stored adjustment, overriding only what a test cares about. */
+function storedAdjustment(
+  overrides: Partial<AdjustmentEventStored> = {},
+): AdjustmentEventStored {
+  return {
+    adjustment_id: '990e8400-e29b-41d4-a716-446655440004',
+    server_timestamp: '2026-10-06T12:30:00+00:00',
+    source: 'API',
+    android_id: ANDROID_ID,
+    corrected_fact: {
+      fact_type: 'connect',
+      beacon_id: BEACON_ID,
+      occurred_at: '2026-09-21T08:05:00+00:00',
+    },
+    reason: 'Beacon udløste ikke ved ankomst.',
+    author: '880e8400-e29b-41d4-a716-446655440003',
+    target_event_id: null,
+    ...overrides,
+  }
+}
+
+async function waitForDropdown(label: string) {
+  await waitFor(() =>
+    expect((screen.getByLabelText(label) as HTMLButtonElement).disabled).toBe(false),
+  )
+}
+
+async function openDropdown(label: string) {
+  await waitForDropdown(label)
+  fireEvent.click(screen.getByLabelText(label))
+}
+
+async function pickOption(label: string, option: string) {
+  await openDropdown(label)
+  fireEvent.click(await screen.findByRole('option', { name: option }))
+}
+
+function changeField(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+}
+
+function fillTimeAndReason() {
+  changeField('Tidspunkt for hændelsen', '10:05')
+  changeField('Begrundelse', 'Beacon udløste ikke ved ankomst.')
+}
+
+function submit() {
+  fireEvent.click(screen.getByRole('button', { name: 'Gem justering' }))
+}
+
 async function renderAndPickSteward() {
   render(<AdjustmentForm />)
-  await waitFor(() =>
-    expect((screen.getByLabelText('Steward') as HTMLButtonElement).disabled).toBe(false),
-  )
-  fireEvent.click(screen.getByLabelText('Steward'))
-  fireEvent.click(await screen.findByRole('option', { name: 'android-1' }))
+  await pickOption('Steward', 'android-1')
 }
 
 async function fillValidForm() {
-  await waitFor(() =>
-    expect((screen.getByLabelText('Beacon') as HTMLButtonElement).disabled).toBe(false),
-  )
-  fireEvent.click(screen.getByLabelText('Beacon'))
-  fireEvent.click(
-    await screen.findByRole('option', {
-      name: 'Vestamager (platform)',
-    }),
-  )
-  fireEvent.change(screen.getByLabelText('Tidspunkt for hændelsen'), {
-    target: { value: '10:05' },
-  })
-  fireEvent.change(screen.getByLabelText('Begrundelse'), {
-    target: { value: 'Beacon udløste ikke ved ankomst.' },
-  })
+  await pickOption('Beacon', 'Vestamager (platform)')
+  fillTimeAndReason()
 }
 
 function expectedToday(): string {
@@ -89,11 +122,7 @@ function expectedToday(): string {
 describe('AdjustmentForm', () => {
   it('loads the stewards into the dropdown', async () => {
     render(<AdjustmentForm />)
-    await waitFor(() =>
-      expect((screen.getByLabelText('Steward') as HTMLButtonElement).disabled).toBe(false),
-    )
-
-    fireEvent.click(screen.getByLabelText('Steward'))
+    await openDropdown('Steward')
 
     expect(await screen.findByRole('option', { name: 'android-1' })).toBeTruthy()
     expect(screen.getByRole('option', { name: 'android-2' })).toBeTruthy()
@@ -115,43 +144,22 @@ describe('AdjustmentForm', () => {
     const dateInput = screen.getByLabelText('Dato for hændelsen') as HTMLInputElement
     expect(dateInput.value).toBe(expectedToday())
 
-    await waitFor(() =>
-      expect((screen.getByLabelText('Steward') as HTMLButtonElement).disabled).toBe(false),
-    )
-    fireEvent.click(screen.getByLabelText('Steward'))
-    fireEvent.click(await screen.findByRole('option', { name: 'android-1' }))
+    await pickOption('Steward', 'android-1')
     await fillValidForm()
-    fireEvent.change(screen.getByLabelText('Tidspunkt for hændelsen'), {
-      target: { value: '' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Gem justering' }))
+    changeField('Tidspunkt for hændelsen', '')
+    submit()
 
     expect(await screen.findByText('Angiv et tidspunkt for hændelsen.')).toBeTruthy()
     expect(postAdjustmentMock).not.toHaveBeenCalled()
   })
 
   it('uses the chosen date and time for occurred_at', async () => {
-    postAdjustmentMock.mockResolvedValue({
-      adjustment_id: '990e8400-e29b-41d4-a716-446655440004',
-      server_timestamp: '2026-10-06T12:30:00+00:00',
-      source: 'API',
-      android_id: ANDROID_ID,
-      corrected_fact: {
-        fact_type: 'connect',
-        beacon_id: BEACON_ID,
-        occurred_at: '2026-09-21T08:05:00+00:00',
-      },
-      reason: 'Begrundelse',
-      author: '880e8400-e29b-41d4-a716-446655440003',
-      target_event_id: null,
-    })
+    postAdjustmentMock.mockResolvedValue(storedAdjustment())
     await renderAndPickSteward()
     await fillValidForm()
-    fireEvent.change(screen.getByLabelText('Dato for hændelsen'), {
-      target: { value: '2026-09-21' },
-    })
+    changeField('Dato for hændelsen', '2026-09-21')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Gem justering' }))
+    submit()
 
     await waitFor(() => expect(postAdjustmentMock).toHaveBeenCalledOnce())
     const payload = postAdjustmentMock.mock.calls[0][0]
@@ -163,7 +171,7 @@ describe('AdjustmentForm', () => {
   it('requires a steward to be selected and does not submit an empty form', async () => {
     render(<AdjustmentForm />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Gem justering' }))
+    submit()
 
     expect(await screen.findByText('Vælg en steward.')).toBeTruthy()
     expect(postAdjustmentMock).not.toHaveBeenCalled()
@@ -171,11 +179,7 @@ describe('AdjustmentForm', () => {
 
   it('loads the beacons with human-facing labels into the dropdown', async () => {
     render(<AdjustmentForm />)
-    await waitFor(() =>
-      expect((screen.getByLabelText('Beacon') as HTMLButtonElement).disabled).toBe(false),
-    )
-
-    fireEvent.click(screen.getByLabelText('Beacon'))
+    await openDropdown('Beacon')
 
     expect(
       await screen.findByRole('option', { name: 'Vestamager (platform)' }),
@@ -185,41 +189,31 @@ describe('AdjustmentForm', () => {
 
   it('requires a beacon to be selected for connect facts', async () => {
     await renderAndPickSteward()
-    fireEvent.change(screen.getByLabelText('Tidspunkt for hændelsen'), {
-      target: { value: '10:05' },
-    })
-    fireEvent.change(screen.getByLabelText('Begrundelse'), {
-      target: { value: 'Beacon udløste ikke ved ankomst.' },
-    })
+    fillTimeAndReason()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Gem justering' }))
+    submit()
 
     expect(await screen.findByText('Vælg et beacon.')).toBeTruthy()
     expect(postAdjustmentMock).not.toHaveBeenCalled()
   })
 
   it('hides the beacon field for shift_start and posts beacon_id as null', async () => {
-    postAdjustmentMock.mockResolvedValue({
-      adjustment_id: '990e8400-e29b-41d4-a716-446655440004',
-      server_timestamp: '2026-10-06T12:30:00+00:00',
-      source: 'API',
-      android_id: ANDROID_ID,
-      corrected_fact: {
-        fact_type: 'shift_start',
-        beacon_id: null,
-        occurred_at: '2026-09-21T08:05:00+00:00',
-      },
-      reason: 'Begrundelse',
-      author: '880e8400-e29b-41d4-a716-446655440003',
-      target_event_id: null,
-    })
+    postAdjustmentMock.mockResolvedValue(
+      storedAdjustment({
+        corrected_fact: {
+          fact_type: 'shift_start',
+          beacon_id: null,
+          occurred_at: '2026-09-21T08:05:00+00:00',
+        },
+      }),
+    )
     await renderAndPickSteward()
     await fillValidForm()
     fireEvent.click(screen.getByLabelText('Korrigeret hændelse'))
     fireEvent.click(await screen.findByRole('option', { name: 'Vagt start' }))
     expect(screen.queryByLabelText('Beacon')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Gem justering' }))
+    submit()
 
     await waitFor(() => expect(postAdjustmentMock).toHaveBeenCalledOnce())
     const payload = postAdjustmentMock.mock.calls[0][0]
@@ -237,27 +231,17 @@ describe('AdjustmentForm', () => {
   })
 
   it('posts a connect adjustment with beacon and optional target event', async () => {
-    postAdjustmentMock.mockResolvedValue({
-      adjustment_id: '990e8400-e29b-41d4-a716-446655440004',
-      server_timestamp: '2026-10-06T12:30:00+00:00',
-      source: 'API',
-      android_id: ANDROID_ID,
-      corrected_fact: {
-        fact_type: 'connect',
-        beacon_id: BEACON_ID,
-        occurred_at: '2026-09-21T08:05:00+00:00',
-      },
-      reason: 'Beacon udløste ikke ved ankomst.',
-      author: '880e8400-e29b-41d4-a716-446655440003',
-      target_event_id: '770e8400-e29b-41d4-a716-446655440002',
-    })
+    postAdjustmentMock.mockResolvedValue(
+      storedAdjustment({ target_event_id: '770e8400-e29b-41d4-a716-446655440002' }),
+    )
     await renderAndPickSteward()
     await fillValidForm()
-    fireEvent.change(screen.getByLabelText('Målhændelse (valgfri, target_event_id)'), {
-      target: { value: '770e8400-e29b-41d4-a716-446655440002' },
-    })
+    changeField(
+      'Målhændelse (valgfri, target_event_id)',
+      '770e8400-e29b-41d4-a716-446655440002',
+    )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Gem justering' }))
+    submit()
 
     await waitFor(() => expect(postAdjustmentMock).toHaveBeenCalledOnce())
     const payload = postAdjustmentMock.mock.calls[0][0]
@@ -271,7 +255,7 @@ describe('AdjustmentForm', () => {
     await renderAndPickSteward()
     await fillValidForm()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Gem justering' }))
+    submit()
 
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('connect requires a beacon_id')

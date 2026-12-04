@@ -2,30 +2,17 @@
 import './AdjustmentForm.css'
 import '../EditButton.css'
 
-import { useEffect, useId, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useId } from 'react'
 
-import {
-  postAdjustment,
-  type AdjustmentEventStored,
-  type FactType,
-} from '@/api/adjustmentApi'
-import { getBeacons, type Beacon } from '@/api/beaconsApi'
-import { getStewards, type Steward } from '@/api/stewardsApi'
+import type { FactType } from '@/api/adjustmentApi'
 
 import OptionSelect from './OptionSelect.tsx'
-
-const FACT_TYPES: { value: FactType; label: string }[] = [
-  { value: 'connect', label: 'Tilslutning til beacon' },
-  { value: 'disconnect', label: 'Afbrydelse fra beacon' },
-  { value: 'shift_start', label: 'Vagt start' },
-  { value: 'shift_stop', label: 'Vagt slut' },
-]
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-const BEACON_FACTS: FactType[] = ['connect', 'disconnect']
+import {
+  FACT_TYPES,
+  requiresBeacon,
+  useAdjustmentForm,
+  type RemoteOptions,
+} from './useAdjustmentForm.ts'
 
 /** Read the shift date carried over from the summary page, defaulting to yesterday. */
 function shiftDayFromLocation(): string {
@@ -38,158 +25,211 @@ function shiftDayFromLocation(): string {
   )
 }
 
-/** Today's local date as YYYY-MM-DD, the default for the occurrence date field. */
-function todayDateString(): string {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+/** Render a field's error message as an alert, or nothing when there is none. */
+function FieldError({ message }: { message: string | null | undefined }) {
+  if (!message) return null
+  return (
+    <p className="adjustment-error" role="alert">
+      {message}
+    </p>
+  )
 }
 
-/** Combine a date (YYYY-MM-DD) and time (HH:MM) into ISO 8601 with an explicit +00:00 offset, e.g. 2026-09-21T10:05:00+00:00. */
-function toIsoWithOffset(date: string, time: string): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}/.test(time)) return null
-  const parsed = new Date(`${date}T${time}`)
-  if (Number.isNaN(parsed.getTime())) return null
-  return parsed.toISOString().replace(/\.\d{3}Z$/, '+00:00')
+type SelectFieldProps = {
+  label: string
+  /** Grid area class placing the field in the form layout. */
+  area: string
+  /** Options to choose from, plus the load failure shown under the field. */
+  source: RemoteOptions
+  placeholder: string
+  value: string
+  onChange: (value: string) => void
+  error?: string
 }
 
-type FieldErrors = {
-  android_id?: string
-  beacon_id?: string
-  occurred_date?: string
-  occurred_time?: string
-  reason?: string
-  target_event_id?: string
+/** Render a labelled dropdown with its load error and validation error below it. */
+function SelectField({ label, area, source, placeholder, value, onChange, error }: SelectFieldProps) {
+  const id = useId()
+  return (
+    <div className={`adjustment-field ${area}`}>
+      <label htmlFor={id}>{label}</label>
+      <OptionSelect
+        id={id}
+        options={source.options}
+        loadError={source.error}
+        placeholder={placeholder}
+        value={value}
+        onChange={onChange}
+        invalid={error !== undefined}
+      />
+      <FieldError message={source.error} />
+      <FieldError message={error} />
+    </div>
+  )
+}
+
+type TextFieldProps = {
+  label: string
+  /** `textarea` renders a three-row text area; any other value is an `<input>` type. */
+  type: 'date' | 'time' | 'text' | 'textarea'
+  value: string
+  onChange: (value: string) => void
+  error?: string
+  /** Extra class, e.g. the grid area placing the field in the form layout. */
+  className?: string
+  placeholder?: string
+}
+
+/** Render a labelled input or text area with its validation error below it. */
+function TextField({ label, type, value, onChange, error, className, placeholder }: TextFieldProps) {
+  const id = useId()
+  const common = {
+    id,
+    value,
+    placeholder,
+    'aria-invalid': error !== undefined,
+  }
+  return (
+    <div className={className ? `adjustment-field ${className}` : 'adjustment-field'}>
+      <label htmlFor={id}>{label}</label>
+      {type === 'textarea' ? (
+        <textarea {...common} rows={3} onChange={(e) => onChange(e.target.value)} />
+      ) : (
+        <input {...common} type={type} onChange={(e) => onChange(e.target.value)} />
+      )}
+      <FieldError message={error} />
+    </div>
+  )
+}
+
+const FACT_TYPE_SOURCE: RemoteOptions = { options: FACT_TYPES, error: null }
+
+/** The state and handlers `useAdjustmentForm` returns. */
+type AdjustmentFormState = ReturnType<typeof useAdjustmentForm>
+
+/** Render the steward, fact type and beacon pickers; the beacon picker only for connect/disconnect. */
+function WhatFields({ form }: { form: AdjustmentFormState }) {
+  const { values, setField, errors } = form
+  return (
+    <>
+      <SelectField
+        label="Steward"
+        area="adjustment-area-steward"
+        source={form.stewards}
+        placeholder="Vælg steward…"
+        value={values.androidId}
+        onChange={(value) => setField('androidId', value)}
+        error={errors.android_id}
+      />
+      <SelectField
+        label="Korrigeret hændelse"
+        area="adjustment-area-fact"
+        source={FACT_TYPE_SOURCE}
+        placeholder="Vælg hændelse…"
+        value={values.factType}
+        onChange={(value) => setField('factType', value as FactType)}
+      />
+      {requiresBeacon(values.factType) && (
+        <SelectField
+          label="Beacon"
+          area="adjustment-area-beacon"
+          source={form.beacons}
+          placeholder="Vælg beacon…"
+          value={values.beaconId}
+          onChange={(value) => setField('beaconId', value)}
+          error={errors.beacon_id}
+        />
+      )}
+    </>
+  )
+}
+
+/** Render the date, time, reason and optional target event fields. */
+function DetailFields({ form }: { form: AdjustmentFormState }) {
+  const { values, setField, errors } = form
+  return (
+    <>
+      <div className="adjustment-when adjustment-area-when">
+        <TextField
+          label="Dato for hændelsen"
+          type="date"
+          value={values.occurredDate}
+          onChange={(value) => setField('occurredDate', value)}
+          error={errors.occurred_date}
+        />
+        <TextField
+          label="Tidspunkt for hændelsen"
+          type="time"
+          value={values.occurredTime}
+          onChange={(value) => setField('occurredTime', value)}
+          error={errors.occurred_time}
+        />
+      </div>
+      <TextField
+        label="Begrundelse"
+        type="textarea"
+        className="adjustment-area-reason"
+        value={values.reason}
+        onChange={(value) => setField('reason', value)}
+        error={errors.reason}
+      />
+      <TextField
+        label="Målhændelse (valgfri, target_event_id)"
+        type="text"
+        className="adjustment-area-target"
+        value={values.targetEventId}
+        onChange={(value) => setField('targetEventId', value)}
+        placeholder="770e8400-e29b-41d4-a716-446655440002"
+        error={errors.target_event_id}
+      />
+    </>
+  )
+}
+
+type AdjustmentFieldsProps = {
+  form: AdjustmentFormState
+  backToSummary: string
+}
+
+/** Render the form with its fields, the submit error and the save/cancel actions. */
+function AdjustmentFields({ form, backToSummary }: AdjustmentFieldsProps) {
+  const needsBeacon = requiresBeacon(form.values.factType)
+  return (
+    <form
+      className={`adjustment-form${needsBeacon ? '' : ' adjustment-form--no-beacon'}`}
+      onSubmit={form.handleSubmit}
+      noValidate>
+      <WhatFields form={form} />
+      <DetailFields form={form} />
+      {form.submitError && (
+        <p className="adjustment-error adjustment-area-error" role="alert">
+          {form.submitError}
+        </p>
+      )}
+      <div className="adjustment-actions adjustment-area-actions">
+        <button type="submit" className="adjustment-submit" disabled={form.submitting}>
+          {form.submitting ? 'Gemmer…' : 'Gem justering'}
+        </button>
+        <a className="adjustment-cancel" href={backToSummary}>
+          Annuller
+        </a>
+      </div>
+    </form>
+  )
 }
 
 /**
- * Render the form that appends one adjustment event to the event store.
+ * Render the page that appends one adjustment event to the event store.
  *
  * The original recorded event is never modified: the correction is appended as
- * a separate event, so the edited state is stored alongside the original.
- * `author` has no authenticated UUID in this client yet, so a random UUID is
- * generated once per page load and reused for every submission from it.
+ * a separate event. After a successful save the form is replaced by a
+ * confirmation with the new adjustment's id and a link back to the summary
+ * for the same day.
  */
 export default function AdjustmentForm() {
   const day = shiftDayFromLocation()
   const backToSummary = `/summary?day=${encodeURIComponent(day)}`
-
-  const [author] = useState(() => crypto.randomUUID())
-  const [stewards, setStewards] = useState<Steward[] | null>(null)
-  const [stewardsError, setStewardsError] = useState<string | null>(null)
-  const [beacons, setBeacons] = useState<Beacon[] | null>(null)
-  const [beaconsError, setBeaconsError] = useState<string | null>(null)
-  const [androidId, setAndroidId] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-    getStewards()
-      .then((list) => {
-        if (!cancelled) setStewards(list)
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setStewardsError(
-            err instanceof Error ? err.message : 'Kunne ikke hente stewards.',
-          )
-        }
-      })
-    getBeacons()
-      .then((list) => {
-        if (!cancelled) setBeacons(list)
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setBeaconsError(
-            err instanceof Error ? err.message : 'Kunne ikke hente beacons.',
-          )
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-  const [factType, setFactType] = useState<FactType>('connect')
-  const [beaconId, setBeaconId] = useState('')
-  const [occurredDate, setOccurredDate] = useState(todayDateString)
-  const [occurredTime, setOccurredTime] = useState('')
-  const [reason, setReason] = useState('')
-  const [targetEventId, setTargetEventId] = useState('')
-  const [errors, setErrors] = useState<FieldErrors>({})
-  const [submitError, setSubmitError] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [stored, setStored] = useState<AdjustmentEventStored | null>(null)
-
-  const androidIdId = useId()
-  const factTypeId = useId()
-  const beaconIdId = useId()
-  const occurredDateId = useId()
-  const occurredTimeId = useId()
-  const reasonId = useId()
-  const targetEventIdId = useId()
-
-  const needsBeacon = BEACON_FACTS.includes(factType)
-
-  /** Validate the form; returns the errors found, empty when the form is valid. */
-  function validate(): FieldErrors {
-    const next: FieldErrors = {}
-    if (androidId === '') {
-      next.android_id = 'Vælg en steward.'
-    }
-    if (needsBeacon && beaconId === '') {
-      next.beacon_id = 'Vælg et beacon.'
-    }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(occurredDate)) {
-      next.occurred_date = 'Angiv en dato for hændelsen.'
-    }
-    if (!/^\d{2}:\d{2}/.test(occurredTime)) {
-      next.occurred_time = 'Angiv et tidspunkt for hændelsen.'
-    }
-    if (reason.trim() === '') {
-      next.reason = 'Begrundelsen er påkrævet.'
-    }
-    const target = targetEventId.trim()
-    if (target !== '' && !UUID_PATTERN.test(target)) {
-      next.target_event_id = 'Angiv et gyldigt event-UUID, eller lad feltet være tomt.'
-    }
-    return next
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setSubmitError(null)
-
-    const next = validate()
-    setErrors(next)
-    if (Object.keys(next).length > 0) return
-
-    const occurredIso = toIsoWithOffset(occurredDate, occurredTime)
-    if (occurredIso === null) return
-
-    setSubmitting(true)
-    try {
-      const result = await postAdjustment({
-        android_id: androidId,
-        corrected_fact: {
-          fact_type: factType,
-          beacon_id: needsBeacon ? beaconId : null,
-          occurred_at: occurredIso,
-        },
-        reason: reason.trim(),
-        author,
-        target_event_id: targetEventId.trim() === '' ? null : targetEventId.trim(),
-      })
-      setStored(result)
-    } catch (err: unknown) {
-      setSubmitError(
-        err instanceof Error ? err.message : 'Justeringen kunne ikke gemmes.',
-      )
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  const form = useAdjustmentForm()
 
   return (
     <div className="adjustment-page">
@@ -205,175 +245,15 @@ export default function AdjustmentForm() {
       </header>
       <main className="adjustment-content">
         <h1>Tilføj justering</h1>
-        {stored ? (
+        {form.stored ? (
           <div className="adjustment-success" role="status">
-            <p>Justeringen er gemt (id: {stored.adjustment_id}).</p>
+            <p>Justeringen er gemt (id: {form.stored.adjustment_id}).</p>
             <p>
               <a href={backToSummary}>Tilbage til oversigten for {day}</a>
             </p>
           </div>
         ) : (
-          <form
-            className={`adjustment-form${needsBeacon ? '' : ' adjustment-form--no-beacon'}`}
-            onSubmit={handleSubmit}
-            noValidate>
-            <div className="adjustment-field adjustment-area-steward">
-              <label htmlFor={androidIdId}>Steward</label>
-              <OptionSelect
-                id={androidIdId}
-                options={
-                  stewards?.map((steward) => ({
-                    value: steward.android_id,
-                    label: steward.label,
-                  })) ?? null
-                }
-                loadError={stewardsError}
-                placeholder="Vælg steward…"
-                value={androidId}
-                onChange={setAndroidId}
-                invalid={errors.android_id !== undefined}
-              />
-              {stewardsError && (
-                <p className="adjustment-error" role="alert">
-                  {stewardsError}
-                </p>
-              )}
-              {errors.android_id && (
-                <p className="adjustment-error" role="alert">
-                  {errors.android_id}
-                </p>
-              )}
-            </div>
-
-            <div className="adjustment-field adjustment-area-fact">
-              <label htmlFor={factTypeId}>Korrigeret hændelse</label>
-              <OptionSelect
-                id={factTypeId}
-                options={FACT_TYPES}
-                loadError={null}
-                placeholder="Vælg hændelse…"
-                value={factType}
-                onChange={(value) => setFactType(value as FactType)}
-              />
-            </div>
-
-            {needsBeacon && (
-              <div className="adjustment-field adjustment-area-beacon">
-                <label htmlFor={beaconIdId}>Beacon</label>
-                <OptionSelect
-                  id={beaconIdId}
-                  options={
-                    beacons?.map((beacon) => ({
-                      value: beacon.beacon_id,
-                      label: beacon.label,
-                    })) ?? null
-                  }
-                  loadError={beaconsError}
-                  placeholder="Vælg beacon…"
-                  value={beaconId}
-                  onChange={setBeaconId}
-                  invalid={errors.beacon_id !== undefined}
-                />
-                {beaconsError && (
-                  <p className="adjustment-error" role="alert">
-                    {beaconsError}
-                  </p>
-                )}
-                {errors.beacon_id && (
-                  <p className="adjustment-error" role="alert">
-                    {errors.beacon_id}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div className="adjustment-when adjustment-area-when">
-              <div className="adjustment-field">
-                <label htmlFor={occurredDateId}>Dato for hændelsen</label>
-              <input
-                id={occurredDateId}
-                type="date"
-                value={occurredDate}
-                onChange={(e) => setOccurredDate(e.target.value)}
-                aria-invalid={errors.occurred_date !== undefined}
-              />
-              {errors.occurred_date && (
-                <p className="adjustment-error" role="alert">
-                  {errors.occurred_date}
-                </p>
-              )}
-            </div>
-
-              <div className="adjustment-field">
-                <label htmlFor={occurredTimeId}>Tidspunkt for hændelsen</label>
-              <input
-                id={occurredTimeId}
-                type="time"
-                value={occurredTime}
-                onChange={(e) => setOccurredTime(e.target.value)}
-                aria-invalid={errors.occurred_time !== undefined}
-              />
-              {errors.occurred_time && (
-                <p className="adjustment-error" role="alert">
-                  {errors.occurred_time}
-                </p>
-              )}
-              </div>
-            </div>
-
-            <div className="adjustment-field adjustment-area-reason">
-              <label htmlFor={reasonId}>Begrundelse</label>
-              <textarea
-                id={reasonId}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                rows={3}
-                aria-invalid={errors.reason !== undefined}
-              />
-              {errors.reason && (
-                <p className="adjustment-error" role="alert">
-                  {errors.reason}
-                </p>
-              )}
-            </div>
-
-            <div className="adjustment-field adjustment-area-target">
-              <label htmlFor={targetEventIdId}>
-                Målhændelse (valgfri, target_event_id)
-              </label>
-              <input
-                id={targetEventIdId}
-                type="text"
-                value={targetEventId}
-                onChange={(e) => setTargetEventId(e.target.value)}
-                placeholder="770e8400-e29b-41d4-a716-446655440002"
-                aria-invalid={errors.target_event_id !== undefined}
-              />
-              {errors.target_event_id && (
-                <p className="adjustment-error" role="alert">
-                  {errors.target_event_id}
-                </p>
-              )}
-            </div>
-
-            {submitError && (
-              <p className="adjustment-error adjustment-area-error" role="alert">
-                {submitError}
-              </p>
-            )}
-
-            <div className="adjustment-actions adjustment-area-actions">
-              <button
-                type="submit"
-                className="adjustment-submit"
-                disabled={submitting}>
-                {submitting ? 'Gemmer…' : 'Gem justering'}
-              </button>
-              <a className="adjustment-cancel" href={backToSummary}>
-                Annuller
-              </a>
-            </div>
-          </form>
+          <AdjustmentFields form={form} backToSummary={backToSummary} />
         )}
       </main>
     </div>

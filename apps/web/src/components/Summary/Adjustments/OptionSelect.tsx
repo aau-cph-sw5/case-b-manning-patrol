@@ -27,6 +27,20 @@ type OptionSelectProps = {
   invalid?: boolean
 }
 
+/** Keys that open a closed list from the toggle button. */
+const OPEN_KEYS = new Set(['ArrowDown', 'Enter', ' '])
+
+/** Return the toggle text: the load state while options is null, else the selection or placeholder. */
+function toggleText(
+  options: SelectOption[] | null,
+  loadError: string | null,
+  selected: SelectOption | undefined,
+  placeholder: string,
+): string {
+  if (options === null) return loadError ?? 'Henter…'
+  return selected?.label ?? placeholder
+}
+
 /**
  * Render a picker as a button plus a listbox that opens below the button
  * (never upwards) and scrolls when the list is long.
@@ -72,9 +86,35 @@ export default function OptionSelect({
     }
   }, [open, highlighted])
 
+  function choose(optionValue: string) {
+    onChange(optionValue)
+    setOpen(false)
+  }
+
+  function moveHighlight(step: number) {
+    setHighlighted((current) =>
+      Math.max(0, Math.min(current + step, choices.length - 1)),
+    )
+  }
+
+  function selectHighlighted() {
+    const option = choices[highlighted]
+    if (option) {
+      choose(option.value)
+    } else {
+      setOpen(false)
+    }
+  }
+
+  const openListKeys: Record<string, () => void> = {
+    ArrowDown: () => moveHighlight(1),
+    ArrowUp: () => moveHighlight(-1),
+    Enter: selectHighlighted,
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (!open) {
-      if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+      if (OPEN_KEYS.has(event.key)) {
         event.preventDefault()
         setOpen(true)
       }
@@ -82,16 +122,12 @@ export default function OptionSelect({
     }
     if (event.key === 'Escape') {
       setOpen(false)
-    } else if (event.key === 'ArrowDown') {
+      return
+    }
+    const action = openListKeys[event.key]
+    if (action) {
       event.preventDefault()
-      setHighlighted((current) => Math.min(current + 1, choices.length - 1))
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      setHighlighted((current) => Math.max(current - 1, 0))
-    } else if (event.key === 'Enter' && choices[highlighted]) {
-      event.preventDefault()
-      onChange(choices[highlighted].value)
-      setOpen(false)
+      action()
     }
   }
 
@@ -108,11 +144,7 @@ export default function OptionSelect({
         onClick={() => setOpen((current) => !current)}
         onKeyDown={handleKeyDown}>
         <span className="option-select__value">
-          {options === null
-            ? loadError ?? 'Henter…'
-            : selected
-              ? selected.label
-              : placeholder}
+          {toggleText(options, loadError, selected, placeholder)}
         </span>
         <FaChevronDown
           className={`option-select__arrow${open ? ' option-select__arrow--open' : ''}`}
@@ -130,10 +162,7 @@ export default function OptionSelect({
                 index === highlighted ? ' option-select__option--active' : ''
               }`}
               onMouseEnter={() => setHighlighted(index)}
-              onClick={() => {
-                onChange(option.value)
-                setOpen(false)
-              }}>
+              onClick={() => choose(option.value)}>
               {option.label}
             </li>
           ))}
