@@ -123,7 +123,9 @@ placeholder for the real BLE scanner; until it lands, the mock below is swapped 
 behind the same interface.
 
 Until real BLE scanning lands, `MockBeaconScanner` simulates a steward walking past the
-beacon ids from the backend reference data: connect, hold, disconnect, next beacon. It involves
+station and train beacon ids from the backend reference data (`fixtures/mockBeacons.ts`):
+connect, hold, disconnect, next beacon. Station beacons drive coverage; train beacons man
+the trains, so the web dashboard's train card moves too. It involves
 no Bluetooth, so it runs in Expo Go and on the emulator. Real BLE scanning is the same
 interface on a development build on a physical device.
 
@@ -133,13 +135,25 @@ The random mock forwards confirmed events to the backend
 to replay the deterministic end-to-end timeline. The replay uses the same
 beacon IDs as the backend reference data, rebases timestamps to when scanning
 starts, and sends events through the normal connection API. It connects every
-configured platform and concourse pair at demo start and disconnects them
-together after four simulated minutes, only once. It then repeats a
+configured platform and concourse plus the core trains (about 70% of the
+fleet) at demo start and disconnects them together after four simulated
+minutes, only once; two shuttle trains visit briefly during those minutes, so
+the train card starts at about 70% manned and visibly moves up and down from
+the start. It then repeats a
 station-by-station patrol route with three simulated minutes at each station
-and one simulated minute between stations. The route holds each station for
-four simulated minutes so the concourse's 20-second qualification threshold is
-met at the default 10x speed. Its default speed is 10x (about 24
-seconds for the initial reset); change it with
+and one simulated minute between stations, while about 70% of the trains are
+on duty all round and the rest shuttle in and out, so the web dashboard's
+train card reads about 8 of 12 manned almost all the time. Each train's events
+are sent as that train's own mock steward (`MOCK_STEWARD_IDS[1..]`, one per
+train, all registered in the backend's `androids.v1.json`), so no steward is on
+several trains at once. The phone itself is steward 0 and patrols stations
+only — it is never on a train while on a concourse — and only events sent as
+this phone land in its patrol history. Between stations the steward rides a core
+train to the next one — one ride per travel gap, so the history alternates
+station visits and `Tog train-N` rides, never both at once. The route holds
+each station for four simulated minutes so the concourse's 20-second
+qualification threshold is met at the default 10x speed. Its default speed is
+10x (about 24 seconds for the initial reset); change it with
 `EXPO_PUBLIC_FIXTURE_REPLAY_SPEED`.
 
 ## Conventions

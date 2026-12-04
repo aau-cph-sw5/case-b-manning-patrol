@@ -4,6 +4,8 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { StatusBadge } from "@/components/StatusBadge";
 
+import { beaconDisplayLabel } from "@/fixtures/mockBeacons";
+
 import { isPendingRecord, type HistoryEntry } from "@/types/patrol_records/record";
 
 import {
@@ -12,7 +14,6 @@ import {
   isPatrolled,
   openRecordElapsedMs,
   remainingToPatrolMs,
-  shortBeaconId,
 } from "@/utils/patrolRecord";
 
 type OpenRecordCardProps = {
@@ -26,7 +27,8 @@ type OpenRecordCardProps = {
  * start time, the patrol requirement and a progress bar counting down to it.
  *
  * A pending placeholder has no resolved area or patrol requirement yet, so it
- * shows the beacon id, an "Afventer…" badge and only the elapsed time. The
+ * shows the beacon's display label (train slug for train beacons, full id
+ * otherwise), an "Afventer…" badge and only the elapsed time. The
  * countdown is recomputed from `now` on every render, so it stays honest
  * between fetches. Once the requirement is met the bar is full and the
  * countdown label is hidden.
@@ -36,8 +38,8 @@ export function OpenRecordCard({ record, now }: OpenRecordCardProps) {
     return (
       <View style={styles.card}>
         <View style={styles.heading}>
-          <Text style={styles.title} numberOfLines={1} ellipsizeMode="tail">
-            Beacon {shortBeaconId(record.beaconId)}
+          <Text style={styles.title} numberOfLines={1} ellipsizeMode="middle">
+            {beaconDisplayLabel(record.beaconId)}
           </Text>
           <StatusBadge patrolled={false} pending />
         </View>

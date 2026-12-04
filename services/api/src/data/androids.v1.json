@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-29.1",
+  "version": "2026-12-03.1",
   "androids": [
     { "android_id": "660e8400-e29b-41d4-a716-446655440000", "label": "mock-app" },
     { "android_id": "880e8400-e29b-41d4-a716-446655440001", "label": "android-1" },
@@ -9,6 +9,18 @@
     { "android_id": "880e8400-e29b-41d4-a716-446655440005", "label": "android-5" },
     { "android_id": "880e8400-e29b-41d4-a716-446655440006", "label": "android-6" },
     { "android_id": "880e8400-e29b-41d4-a716-446655440007", "label": "android-7" },
-    { "android_id": "880e8400-e29b-41d4-a716-446655440008", "label": "android-8" }
+    { "android_id": "880e8400-e29b-41d4-a716-446655440008", "label": "android-8" },
+    { "android_id": "990e8400-e29b-41d4-a716-446655440001", "label": "mock-steward-1" },
+    { "android_id": "990e8400-e29b-41d4-a716-446655440002", "label": "mock-steward-2" },
+    { "android_id": "990e8400-e29b-41d4-a716-446655440003", "label": "mock-steward-3" },
+    { "android_id": "990e8400-e29b-41d4-a716-446655440004", "label": "mock-steward-4" },
+    { "android_id": "990e8400-e29b-41d4-a716-446655440005", "label": "mock-steward-5" },
+    { "android_id": "990e8400-e29b-41d4-a716-446655440006", "label": "mock-steward-6" },
+    { "android_id": "990e8400-e29b-41d4-a716-446655440007", "label": "mock-steward-7" },
+    { "android_id": "990e8400-e29b-41d4-a716-446655440008", "label": "mock-steward-8" },
+    { "android_id": "990e8400-e29b-41d4-a716-446655440009", "label": "mock-steward-9" },
+    { "android_id": "990e8400-e29b-41d4-a716-44665544000a", "label": "mock-steward-10" },
+    { "android_id": "990e8400-e29b-41d4-a716-44665544000b", "label": "mock-steward-11" },
+    { "android_id": "990e8400-e29b-41d4-a716-44665544000c", "label": "mock-steward-12" }
   ]
 }
