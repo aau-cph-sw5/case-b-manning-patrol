@@ -59,6 +59,7 @@ plugins:
 nav:
   - Home: index.md
   - Architecture: architecture.md
+  - Threat Model: threat-model.md
   - Known Limitations: limitations.md
   - Glossary: glossary.md
   - Development:
