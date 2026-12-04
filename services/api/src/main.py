@@ -57,6 +57,7 @@ from src.services.train_manning.trains_update_presenter import TrainsUpdatePrese
 from .api.v2.routers import (
     adjustment,
     at_risk_tracker,
+    beacon,
     config,
     connection,
     dashboard_stream,
@@ -64,6 +65,7 @@ from .api.v2.routers import (
     patrol_record,
     patrol_session,
     shift_summary,
+    steward,
     trains_stream,
 )
 from .db.ingest import load_reference_data
@@ -308,6 +310,7 @@ async def validation_exception_handler(_: Request, error: RequestValidationError
 
 app.include_router(adjustment.router, prefix=API_PREFIX_V2)
 app.include_router(at_risk_tracker.router, prefix=API_PREFIX_V2)
+app.include_router(beacon.router, prefix=API_PREFIX_V2)
 app.include_router(config.router, prefix=API_PREFIX_V2)
 app.include_router(dashboard_stream.router, prefix=API_PREFIX_V2)
 app.include_router(health.router, prefix=API_PREFIX_V2)
@@ -316,6 +319,7 @@ app.include_router(patrol_session.router, prefix=API_PREFIX_V2)
 app.include_router(connection.router, prefix=API_PREFIX_V2)
 app.include_router(trains_stream.router, prefix=API_PREFIX_V2)
 app.include_router(shift_summary.router, prefix=API_PREFIX_V2)
+app.include_router(steward.router, prefix=API_PREFIX_V2)
 app.include_router(report_data.router, prefix=API_PREFIX_V2)
 
 
