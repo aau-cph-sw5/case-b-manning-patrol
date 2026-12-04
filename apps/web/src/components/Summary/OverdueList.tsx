@@ -3,7 +3,8 @@ import type { OverdueStationEvent } from '@/api/shiftSummaryApi'
 import './OverdueList.css'
 
 function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('da-DK', {
+  // en-GB gives "HH:MM" with a colon; da-DK would use a dot ("HH.MM")
+  return new Date(iso).toLocaleTimeString('en-GB', {
     timeZone: 'Europe/Copenhagen', hour: '2-digit', minute: '2-digit',
   })
 }
