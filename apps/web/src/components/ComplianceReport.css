@@ -1,0 +1,87 @@
+.compliance-report-page {
+  min-height: 100svh;
+  background: #f2f4f7;
+  color: #1e1e1e;
+  color-scheme: light;
+  text-align: left;
+}
+
+.compliance-report-page .topbar,
+.compliance-report-page .topbar-right {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.compliance-report-page .topbar-right {
+  width: auto;
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.compliance-report-main {
+  width: min(100%, 56rem);
+  margin-inline: auto;
+  padding: 24px clamp(16px, 4vw, 32px);
+  box-sizing: border-box;
+}
+
+.compliance-report-main h1 {
+  margin: 0 0 20px;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.2;
+}
+
+.compliance-report-form {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.compliance-report-form label {
+  display: grid;
+  gap: 8px;
+}
+
+.compliance-report-form input,
+.compliance-report-form button {
+  padding: 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.compliance-report-form button:enabled {
+  background: #e40037;
+  color: #fff;
+  border-color: #e40037;
+  cursor: pointer;
+}
+
+.compliance-report-main [role='alert'] {
+  color: #a50028;
+}
+
+.compliance-report-result {
+  padding: 16px;
+}
+
+.compliance-report-result h2 {
+  margin: 0 0 12px;
+}
+
+.compliance-report-result dt {
+  font-weight: 600;
+}
+
+.compliance-report-result dd {
+  margin: 0 0 8px;
+}
+
+.compliance-report-partial {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff2cf;
+  color: #694900;
+}

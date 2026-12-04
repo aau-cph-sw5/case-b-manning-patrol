@@ -12,12 +12,12 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from src.api.v2.routers.patrol_record import build_records
 from src.api.v2.schemas.patrol_record import AreaType, Status
-from src.db.models import Line, PatrolArea, Station, StationLine
+from src.db.models import AndroidDevice, Line, PatrolArea, Station, StationLine
 from src.domain.event import EventType
 from src.domain.patrol_area import AreaKind
 from src.services.event_store.event_producer import EventProducer
+from src.services.patrol_record.record_builder import build_records
 
 SHIFT_START = datetime(2026, 10, 8, 12, 0, tzinfo=UTC)
 STEWARD_ANDROID_ID = UUID("b80fdb46-0666-41e8-883c-0d0bda93f835")
@@ -35,6 +35,9 @@ async def session() -> AsyncGenerator[AsyncSession]:
         await conn.run_sync(SQLModel.metadata.create_all)
 
     async with AsyncSession(engine) as session:
+        # The event producer only accepts devices from the registry.
+        session.add(AndroidDevice(android_id=STEWARD_ANDROID_ID, label="steward"))
+        session.add(AndroidDevice(android_id=OTHER_ANDROID_ID, label="other"))
         session.add(Station(id="S1", name="Nørreport"))
         session.add(Line(id="M2", name="M2"))
         session.add(Line(id="M1", name="M1"))
