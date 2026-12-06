@@ -348,6 +348,37 @@ describe("createMockBeaconScanner", () => {
 
       expect(events).toHaveLength(0);
     });
+
+    it("emits DISCONNECTED for this phone's still-connected beacons on stop", () => {
+      const events: BeaconConnectionEvent[] = [];
+      const ownBeacon = MOCK_BEACON_IDS[0]!;
+      const stewardBeacon = MOCK_TRAIN_BEACON_IDS[0]!;
+      const scanner = createFixtureBeaconScanner(
+        [
+          { event: "CONNECTED", beacon_id: ownBeacon, offsetMs: 0 },
+          {
+            event: "CONNECTED",
+            beacon_id: stewardBeacon,
+            offsetMs: 0,
+            android_id: MOCK_STEWARD_IDS[1]!,
+          },
+          { event: "DISCONNECTED", beacon_id: ownBeacon, offsetMs: 10_000 },
+        ],
+        1,
+      );
+
+      scanner.start((event) => events.push(event));
+      vi.advanceTimersByTime(0);
+      expect(events).toHaveLength(2);
+
+      scanner.stop();
+      const disconnects = events.filter((event) => event.event === "DISCONNECTED");
+      expect(disconnects).toHaveLength(1);
+      expect(disconnects[0]!.beacon_id).toBe(ownBeacon);
+
+      vi.advanceTimersByTime(20_000);
+      expect(events.filter((event) => event.event === "DISCONNECTED")).toHaveLength(1);
+    });
   });
 
   it("can keep more than two configured beacons connected", () => {

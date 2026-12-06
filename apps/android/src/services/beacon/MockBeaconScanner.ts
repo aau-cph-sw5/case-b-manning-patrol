@@ -290,6 +290,10 @@ export function createMockBeaconScanner(options: MockBeaconScannerOptions): Beac
  * Events are rebased to the time scanning starts and emitted as confirmed
  * events. The initial reset runs once. If `patrolEvents` are provided, they
  * repeat after the reset and represent the ongoing patrol route.
+ *
+ * `stop` first emits DISCONNECTED for this phone's own beacons that are still
+ * connected: a cancelled timer would otherwise leave their history pendings
+ * open forever, because train beacons never reconcile against a server record.
  */
 export function createFixtureBeaconScanner(
   events: readonly FixtureReplayEvent[] = INITIAL_RESET_EVENTS,
@@ -303,8 +307,29 @@ export function createFixtureBeaconScanner(
   let timers: ReturnType<typeof setTimeout>[] = [];
   let currentListener: ((event: BeaconConnectionEvent) => void) | null = null;
   let replayGeneration = 0;
+  // Beacons with an emitted CONNECTED and no DISCONNECTED yet, mapped to the
+  // steward the connect was sent as, so stop can close this phone's own.
+  const activeBeacons = new Map<string, string | undefined>();
+
+  /** Return whether a replay event is sent as this phone. */
+  function isOwnFixtureEvent(event: { android_id?: string }): boolean {
+    return event.android_id === undefined || event.android_id === MOCK_ANDROID_ID;
+  }
+
   function stop() {
     replayGeneration += 1;
+    if (currentListener !== null) {
+      for (const [beaconId, androidId] of activeBeacons) {
+        if (!isOwnFixtureEvent({ android_id: androidId })) continue;
+        currentListener({
+          event: "DISCONNECTED",
+          beacon_id: beaconId,
+          android_id: androidId,
+          timestamp: new Date().toISOString(),
+        });
+      }
+    }
+    activeBeacons.clear();
     for (const timer of timers) {
       clearTimeout(timer);
     }
@@ -328,6 +353,11 @@ export function createFixtureBeaconScanner(
       const startedAt = Date.now();
       timers = batch.map((fixtureEvent) =>
         setTimeout(() => {
+          if (fixtureEvent.event === "CONNECTED") {
+            activeBeacons.set(fixtureEvent.beacon_id, fixtureEvent.android_id);
+          } else {
+            activeBeacons.delete(fixtureEvent.beacon_id);
+          }
           currentListener?.({
             event: fixtureEvent.event,
             beacon_id: fixtureEvent.beacon_id,
@@ -377,7 +407,6 @@ export function createFixtureBeaconScanner(
     // replay events without an android_id are sent as this phone; events that
     // carry another mock steward's id man a train for the dashboard but are
     // not this phone's, so they stay out of its history
-    isOwnEvent: (event) =>
-      event.android_id === undefined || event.android_id === MOCK_ANDROID_ID,
+    isOwnEvent: isOwnFixtureEvent,
   };
 }
