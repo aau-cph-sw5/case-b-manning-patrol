@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 import pytest_asyncio
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, func, select
@@ -101,3 +102,34 @@ async def test_find_does_not_create_an_identity(session):
 
     count = await session.exec(select(func.count()).select_from(StewardShiftIdentity))
     assert count.one() == 0
+
+
+@pytest.mark.asyncio
+async def test_lost_insert_race_returns_the_existing_ref(session, monkeypatch):
+    existing = await get_or_create_steward_ref(session, ANNA, NIGHT_1)
+
+    real_exec = session.exec
+    real_commit = session.commit
+    state = {"select_done": False, "commit_done": False}
+
+    async def fake_exec(*args, **kwargs):
+        if not state["select_done"]:
+            state["select_done"] = True
+
+            class EmptyResult:
+                def first(self):
+                    return None
+
+            return EmptyResult()
+        return await real_exec(*args, **kwargs)
+
+    async def fake_commit():
+        if not state["commit_done"]:
+            state["commit_done"] = True
+            raise IntegrityError("INSERT", {}, Exception("duplicate key"))
+        return await real_commit()
+
+    monkeypatch.setattr(session, "exec", fake_exec)
+    monkeypatch.setattr(session, "commit", fake_commit)
+
+    assert await get_or_create_steward_ref(session, ANNA, NIGHT_1) == existing

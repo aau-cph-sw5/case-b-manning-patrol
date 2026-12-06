@@ -14,7 +14,7 @@ Backend service for the Manning Patrol positioning system.
 - Create `services/api/.env` with `DATABASE_URL=postgresql+asyncpg://metro:admin@localhost:5433/metro` (see `.env-example`).
 - Run `uv run alembic upgrade head` — applies migrations (before the first server start).
 - Run `uv run dev` — starts the server with auto-reload on `http://localhost:8000`.
-- Run `uv run python scripts/demo_shift_start.py` — demo helper: sets `night_shift.start` in `src/data/shifts.v1.json` to the current time (the file is restored when the server stops), then runs `uv run dev`, so manning/coverage percentages are computed from demo start instead of from midnight.
+- Run `uv run python scripts/demo_shift_start.py` — demo helper: runs `uv run reset-db` so the demo starts from a clean database, sets `night_shift.start` in `src/data/shifts.v1.json` to the current time (the file is restored when the server stops), then runs `uv run dev`, so manning/coverage percentages are computed from demo start instead of from midnight.
 
 ## Running in production (step by step)
 

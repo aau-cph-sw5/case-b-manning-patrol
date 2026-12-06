@@ -88,10 +88,13 @@ describe("createMockBeaconScanner", () => {
     });
 
     it("connects and disconnects train beacons in both timelines", () => {
-      // the reset mans the core fleet from offset 0, each train once, as its steward
+      // the patrol round mans the core fleet from offset 0, each train once, as
+      // its steward (the phone's own rides on core trains are excluded here)
       const coreCount = Math.round(MOCK_TRAIN_BEACON_IDS.length * 0.7);
       for (const beacon of MOCK_TRAIN_BEACON_IDS.slice(0, coreCount)) {
-        const events = FIXTURE_REPLAY_EVENTS.filter((event) => event.beacon_id === beacon);
+        const events = PATROL_REPLAY_EVENTS.filter(
+          (event) => event.beacon_id === beacon && event.android_id !== undefined,
+        );
         expect(events.map((event) => event.event)).toEqual(["CONNECTED", "DISCONNECTED"]);
         expect(events[0]!.offsetMs).toBe(0);
         expect(events[1]!.offsetMs).toBeGreaterThan(events[0]!.offsetMs);
@@ -113,9 +116,9 @@ describe("createMockBeaconScanner", () => {
       }
     });
 
-    it("starts the demo at about 70% of trains manned, moving up and down", () => {
+    it("starts every patrol round at about 70% of trains manned, moving up and down", () => {
       const coreCount = Math.round(MOCK_TRAIN_BEACON_IDS.length * 0.7);
-      const deltas = FIXTURE_REPLAY_EVENTS.filter((event) =>
+      const deltas = PATROL_REPLAY_EVENTS.filter((event) =>
         MOCK_TRAIN_BEACON_IDS.includes(event.beacon_id),
       )
         .map((event) => ({
@@ -138,10 +141,10 @@ describe("createMockBeaconScanner", () => {
         }
         countsOverTime.push(mannedNow());
       }
-      // 70% manned from the very first event of the demo...
+      // 70% manned from the very first events of the round...
       expect(countsOverTime[0]).toBe(coreCount);
       expect(coreCount / MOCK_TRAIN_BEACON_IDS.length).toBeGreaterThanOrEqual(0.66);
-      // ...never all 12 at once, and visibly going up and down during the reset
+      // ...never all 12 at once, and visibly going up and down during the round
       expect(Math.max(...countsOverTime)).toBeLessThanOrEqual(coreCount + 1);
       expect(new Set(countsOverTime).size).toBeGreaterThan(1);
     });

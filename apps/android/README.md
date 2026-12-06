@@ -134,12 +134,14 @@ The random mock forwards confirmed events to the backend
 `/api/v2/connection/disconnect`). Set `EXPO_PUBLIC_BEACON_MODE=fixture`
 to replay the deterministic end-to-end timeline. The replay uses the same
 beacon IDs as the backend reference data, rebases timestamps to when scanning
-starts, and sends events through the normal connection API. It connects every
-configured platform and concourse plus the core trains (about 70% of the
-fleet) at demo start and disconnects them together after four simulated
-minutes, only once; two shuttle trains visit briefly during those minutes, so
-the train card starts at about 70% manned and visibly moves up and down from
-the start. It then repeats a
+starts, and sends events through the normal connection API. It first sends two
+shuttle trains on brief staggered visits, only once, so the train card visibly
+moves up and down from the start — it does not connect every platform,
+concourse and core train at once, because that simultaneous burst makes the
+backend recompute coverage once per event and the phones abort the posts. The
+demo server (`uv run python scripts/demo_shift_start.py` in `services/api`)
+starts the shift at demo time, so the repeating patrol round's core fleet is
+already green from the first seconds. The replay then repeats a
 station-by-station patrol route with three simulated minutes at each station
 and one simulated minute between stations, while about 70% of the trains are
 on duty all round and the rest shuttle in and out, so the web dashboard's
@@ -153,7 +155,7 @@ train to the next one — one ride per travel gap, so the history alternates
 station visits and `Tog train-N` rides, never both at once. The route holds
 each station for four simulated minutes so the concourse's 20-second
 qualification threshold is met at the default 10x speed. Its default speed is
-10x (about 24 seconds for the initial reset); change it with
+10x (about 18 seconds for the initial reset); change it with
 `EXPO_PUBLIC_FIXTURE_REPLAY_SPEED`.
 
 ## Conventions

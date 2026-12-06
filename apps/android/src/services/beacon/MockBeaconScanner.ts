@@ -25,17 +25,14 @@ export type FixtureReplayEvent = {
 };
 
 /**
- * The first pass puts the dashboard in its in-use state. Later passes simulate
- * a steward moving through one station at a time, riding a core train in each
- * travel gap, while about 8 of the 12 trains stay manned all round by their own
- * stewards and the rest shuttle in and out.
- *
- * All station pairs and the core trains (about 70% of the fleet) connect at
- * demo start and disconnect together after four simulated minutes, so the
- * station timers and the train manning card start in the in-use state; two
- * shuttle trains visit briefly during the reset so the card moves up and down
- * from the very start. With the default speed of 10, the complete dashboard
- * replay takes about 24 seconds.
+ * The first pass only sends two shuttle trains on brief staggered visits, so
+ * the train card visibly moves up and down from the very start. It deliberately
+ * does not connect every station and core train at once: that simultaneous
+ * burst made the backend recompute coverage once per event and the phones
+ * aborted the posts. The repeating patrol pass mans the core fleet from
+ * offset 0, and the demo server (scripts/demo_shift_start.py) starts the shift
+ * at demo time, so the dashboard is green from the first seconds without a
+ * reset burst. With the default speed of 10, the reset takes about 18 seconds.
  */
 const ALL_STATION_BEACONS = MOCK_BEACON_IDS.map(
   (platformBeacon, index) => ({
@@ -71,24 +68,12 @@ const RESET_SHUTTLE_INTERVAL_MS = 70_000;
 const RESET_SHUTTLE_VISIT_MS = 50_000;
 
 export const INITIAL_RESET_EVENTS: readonly FixtureReplayEvent[] = [
-  ...ALL_STATION_BEACONS.flatMap(({ platformBeacon, concourseBeacon }) => [
-    connectAt(platformBeacon, 0),
-    connectAt(concourseBeacon, 0),
-    disconnectAt(platformBeacon, 240_000),
-    disconnectAt(concourseBeacon, 240_000),
-  ]),
-  // The core fleet is manned from offset 0, matching the patrol rounds that
-  // follow; the first shuttle trains then visit briefly so the card moves.
-  // All train events are sent as each train's own steward via trainSteward.
+  // The first shuttle trains visit briefly so the card moves up and down from
+  // the start. All train events are sent as each train's own steward via
+  // trainSteward.
   ...MOCK_TRAIN_BEACON_IDS.flatMap((trainBeacon, index) => {
     const android_id = trainSteward(index);
-    if (index < CORE_TRAIN_COUNT) {
-      return [
-        connectAt(trainBeacon, 0, android_id),
-        disconnectAt(trainBeacon, 240_000, android_id),
-      ];
-    }
-    if (index < CORE_TRAIN_COUNT + RESET_SHUTTLE_TRAIN_COUNT) {
+    if (index >= CORE_TRAIN_COUNT && index < CORE_TRAIN_COUNT + RESET_SHUTTLE_TRAIN_COUNT) {
       const shuttle = index - CORE_TRAIN_COUNT;
       const arrival = RESET_SHUTTLE_START_MS + shuttle * RESET_SHUTTLE_INTERVAL_MS;
       return [
@@ -173,7 +158,7 @@ function trainSteward(index: number): string {
   return MOCK_STEWARD_IDS[index + 1]!;
 }
 
-/** Backwards-compatible name for the initial full-station reset timeline. */
+/** Backwards-compatible name for the initial reset timeline. */
 export const FIXTURE_REPLAY_EVENTS = INITIAL_RESET_EVENTS;
 
 /** Settings for {@link createMockBeaconScanner}. */
@@ -308,7 +293,7 @@ export function createMockBeaconScanner(options: MockBeaconScannerOptions): Beac
  */
 export function createFixtureBeaconScanner(
   events: readonly FixtureReplayEvent[] = INITIAL_RESET_EVENTS,
-  speed = 60,
+  speed = 10,
   patrolEvents: readonly FixtureReplayEvent[] = [],
 ): BeaconScanner {
   if (!Number.isFinite(speed) || speed <= 0) {

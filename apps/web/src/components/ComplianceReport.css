@@ -4,6 +4,7 @@
   color: #1e1e1e;
   color-scheme: light;
   text-align: left;
+  --text-h: #08060d;
 }
 
 .compliance-report-page .topbar,

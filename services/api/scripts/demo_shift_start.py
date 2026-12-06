@@ -1,9 +1,10 @@
-"""Demo helper: set the night shift start to now, then run the dev server.
+"""Demo helper: reset the dev database, set the shift start to now, run the dev server.
 
-The shift schedule is read once at app startup, so this script rewrites
-``src/data/shifts.v1.json`` *before* launching ``uv run dev``. The running
+The script first runs ``uv run reset-db`` so every demo starts from a clean
+database, then rewrites ``src/data/shifts.v1.json`` *before* launching
+``uv run dev`` — the shift schedule is read once at app startup. The running
 server then computes manning and coverage percentages with ``running_time``
-starting now, so a mock demo (whose reset events man about 70% of the trains
+starting now, so a mock demo (whose patrol round mans about 70% of the trains
 from offset 0) shows about 70% manning from the first seconds instead of a
 percentage diluted over the hours since midnight. The original file is
 restored when the server stops, so the working tree stays clean.
@@ -36,10 +37,15 @@ def port_in_use() -> bool:
 
 
 def main() -> int:
-    """Set the shift start to now, run the dev server, restore the file on exit."""
+    """Reset the database, set the shift start to now, run the dev server."""
     if port_in_use():
         print(f"port {PORT} is already in use; stop the running dev server first")
         return 1
+
+    reset = subprocess.run(["uv", "run", "reset-db"], cwd=API_DIR, check=False)
+    if reset.returncode != 0:
+        print("database reset failed; not starting the demo server")
+        return reset.returncode
 
     original = SHIFTS_FILE.read_text(encoding="utf-8")
     shifts = json.loads(original)

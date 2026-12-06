@@ -56,7 +56,10 @@ export default function Index() {
       scannerMode === "fixture"
         ? createFixtureBeaconScanner(
             undefined,
-            Number(process.env.EXPO_PUBLIC_FIXTURE_REPLAY_SPEED ?? 60),
+            // 10x is the documented default: at higher speeds a station visit lasts
+            // less device time than the backend's patrol thresholds (10 s platform,
+            // 20 s concourse), so no patrol would qualify.
+            Number(process.env.EXPO_PUBLIC_FIXTURE_REPLAY_SPEED ?? 10),
             PATROL_REPLAY_EVENTS,
           )
         : createMockBeaconScanner({
