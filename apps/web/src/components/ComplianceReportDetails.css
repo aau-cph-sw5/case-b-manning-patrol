@@ -1,0 +1,26 @@
+.compliance-report-table {
+  overflow-x: auto;
+}
+
+.compliance-report-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.compliance-report-table th,
+.compliance-report-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e8e8e8;
+  vertical-align: top;
+}
+
+.compliance-report-table thead,
+.compliance-report-group {
+  background: #f2f4f7;
+}
+
+.compliance-report-table [data-coverage='overdue'] td:last-child {
+  color: #a50028;
+  font-weight: 600;
+}

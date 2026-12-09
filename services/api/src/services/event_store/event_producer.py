@@ -9,9 +9,11 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from src.api.v2.schemas.adjustment import AdjustmentEventStored, CorrectedFact
 from src.db.models.adjustment import Adjustment
 from src.db.models.adjustment_author import AdjustmentAuthor
+from src.db.models.android_device import AndroidDevice
 from src.db.models.event import Event
 from src.db.models.integrity_chain_link import IntegrityChainLink
 from src.db.repository.adjustment import insert_adjustment
+from src.db.repository.android_device import get_android_device
 from src.db.repository.event import get_event, get_open_connections, insert_event
 from src.db.repository.steward_shift_identity import get_or_create_steward_ref
 from src.domain.event import EventType
@@ -52,8 +54,9 @@ class EventProducer:
         shift running at ``device_timestamp``, never under ``android_id``;
         the reference is created on the steward's first event of the shift.
         The server timestamp is set to the current time. Raises
-        AndroidIdNotFoundError or BeaconNotFoundError for an unknown device or
-        beacon, but both lookups are placeholders that accept every ID.
+        AndroidIdNotFoundError when ``android_id`` is not in the device
+        registry, and BeaconNotFoundError for an unknown beacon; the beacon
+        lookup is still a placeholder that accepts every ID.
         """
         await self._validate_event(android_id, beacon_id)
         shift = self._shift_schedule.latest_shift(device_timestamp)
@@ -106,11 +109,13 @@ class EventProducer:
         beacon, and TargetEventNotFoundError if ``target_event_id`` is given but
         the event cannot be loaded.
         """
-        if (
-            corrected_fact.fact_type == EventType.CONNECT_EVENT
-            or corrected_fact.fact_type == EventType.DISCONNECT_EVENT
-        ) and corrected_fact.beacon_id is None:
-            raise EventValidationError("Connect and Disconnect event needs beacon")
+
+        needs_beacon = corrected_fact.fact_type in {
+            EventType.CONNECT_EVENT,
+            EventType.DISCONNECT_EVENT,
+        }
+        if needs_beacon and corrected_fact.beacon_id is None:
+            raise EventValidationError("Connect and disconnect events need a beacon")
 
         if target_event_id is not None:
             try:
@@ -174,12 +179,9 @@ class EventProducer:
         if beacon_id is not None and await self._find_beacon(beacon_id) is None:
             raise BeaconNotFoundError(f"Beacon '{beacon_id}' was not found")
 
-    async def _find_android_id(self, android_id: UUID) -> str | None:
-        """Look up a device.
-
-        Placeholder that accepts every ID until a device registry exists.
-        """
-        return "Android_1"
+    async def _find_android_id(self, android_id: UUID) -> AndroidDevice | None:
+        """Return the registered device for ``android_id``, or None if unknown."""
+        return await get_android_device(self._session, android_id)
 
     async def _find_beacon(self, beacon_id: UUID) -> str | None:
         """Look up a beacon.

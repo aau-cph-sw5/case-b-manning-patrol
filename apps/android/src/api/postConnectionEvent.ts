@@ -16,8 +16,8 @@ const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
  *
  * Posts to `/api/v2/connection/connect` or `/api/v2/connection/disconnect`,
  * depending on the event kind, with the beacon id and the event's own device
- * timestamp. Every event claims to come from `MOCK_ANDROID_ID` until real
- * device ids are wired in.
+ * timestamp. Events without their own `android_id` claim to come from
+ * `MOCK_ANDROID_ID` until real device ids are wired in.
  *
  * The body is logged to the console exactly as it leaves the phone: the Metro
  * terminal shows what the backend receives, which is the point of the mock
@@ -30,7 +30,7 @@ export async function postConnectionEvent(event: BeaconConnectionEvent): Promise
   try {
     const body: ConnectionEvent = {
       // For a real-device build, restore DeviceInfo.getAndroidId(); Expo Go uses the mock ID.
-      android_id: MOCK_ANDROID_ID,
+      android_id: event.android_id ?? MOCK_ANDROID_ID,
       beacon_id: event.beacon_id,
       timestamp: event.timestamp,
     };

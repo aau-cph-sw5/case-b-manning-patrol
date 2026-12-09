@@ -17,9 +17,14 @@ from sqlmodel.ext.asyncio.session import AsyncSession  # noqa: E402
 
 from src.api.v2.dependencies import get_async_db_session
 from src.api.v2.routers import connection, dashboard_stream, trains_stream
+from src.db.ingest import load_androids
 from src.db.repository.station import get_station_lines, get_stations
 from src.db.repository.train import get_train_lines, get_trains
 from src.main import app
+from src.services.compliance.reconstruction import ComplianceReconstructor
+from src.services.config.at_risk_threshold_broadcaster import AtRiskThresholdBroadcaster
+from src.services.config.config_service import ConfigService
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
 from src.services.shared.shift_schedule import ShiftSchedule
 from src.services.station_coverage.at_risk_tracker import AtRiskTracker
@@ -33,10 +38,8 @@ from src.services.station_coverage.coverage_window import (
 from src.services.station_coverage.dashboard_presenter import DashboardPresenter
 from src.services.station_coverage.overdue_tracker import OverdueTracker
 from src.services.station_coverage.sse_broadcaster import SseCoverageBroadcaster
+from src.services.train_manning.sse_broadcaster import SseTrainManningBroadcaster
 from src.services.train_manning.train_manning_evaluator import TrainManningEvaluator
-from src.services.train_manning.train_manning_publisher import (
-    SseTrainManningBroadcaster,
-)
 from src.services.train_manning.train_manning_service import TrainManningService
 from src.services.train_manning.train_manning_updater import (
     TrainManningDeps,
@@ -75,6 +78,7 @@ def live_base_url(override_db_session) -> Generator[str]:
     for key in (
         "coverage_updater",
         "sse_broadcaster",
+        "at_risk_threshold_broadcaster",
         "dashboard_presenter",
         "train_manning_updater",
         "train_manning_broadcaster",
@@ -109,6 +113,10 @@ async def db_engine() -> AsyncGenerator[AsyncEngine]:
     engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all)
+    # Seed the device registry from the shipped data file, so endpoint tests
+    # can send events from the registered mock devices.
+    async with AsyncSession(engine) as session:
+        await load_androids(session)
     yield engine
     await engine.dispose()
 
@@ -125,15 +133,18 @@ async def override_db_session(db_engine: AsyncEngine) -> AsyncGenerator[None]:
 
     shift_schedule = ShiftSchedule.from_file()
     sse_broadcaster = SseCoverageBroadcaster()
-    shift_schedule = ShiftSchedule.from_file()
+    builder = IntervalBuilder()
+    rule = CoverageWindow(
+        time_until_next_needed_patrol=TIME_UNTIL_NEXT_NEEDED_PATROL,
+        min_qualifying_durations=MIN_QUALIFYING_DURATIONS,
+    )
+    event_log = EventLog(shift_schedule)
+    coverage_service = CoverageService(builder, rule, event_log)
+    train_manning_service = TrainManningService(
+        builder, TrainManningEvaluator(), event_log
+    )
     coverage_updater = CoverageUpdater(
-        service=CoverageService(
-            IntervalBuilder(),
-            CoverageWindow(
-                time_until_next_needed_patrol=TIME_UNTIL_NEXT_NEEDED_PATROL,
-                min_qualifying_durations=MIN_QUALIFYING_DURATIONS,
-            ),
-        ),
+        service=coverage_service,
         overdue_tracker=OverdueTracker(),
         at_risk_tracker=AtRiskTracker(),
         publisher=sse_broadcaster,
@@ -143,7 +154,7 @@ async def override_db_session(db_engine: AsyncEngine) -> AsyncGenerator[None]:
     )
     train_manning_broadcaster = SseTrainManningBroadcaster()
     train_manning_updater = TrainManningUpdater(
-        service=TrainManningService(IntervalBuilder(), TrainManningEvaluator()),
+        service=train_manning_service,
         publisher=train_manning_broadcaster,
         deps=TrainManningDeps(
             session_factory=lambda: AsyncSession(engine),
@@ -159,14 +170,23 @@ async def override_db_session(db_engine: AsyncEngine) -> AsyncGenerator[None]:
         trains_presenter = TrainsUpdatePresenter(
             await get_trains(session), await get_train_lines(session)
         )
+        at_risk_threshold_broadcaster = AtRiskThresholdBroadcaster(
+            current_minutes=await ConfigService(session).get_at_risk_threshold_minutes()
+        )
 
     app.state.coverage_updater = coverage_updater
     app.state.sse_broadcaster = sse_broadcaster
+    app.state.at_risk_threshold_broadcaster = at_risk_threshold_broadcaster
     app.state.train_manning_updater = train_manning_updater
     app.state.train_manning_broadcaster = train_manning_broadcaster
     app.state.dashboard_presenter = dashboard_presenter
     app.state.trains_update_presenter = trains_presenter
     app.state.shift_schedule = shift_schedule
+    app.state.compliance_reconstructor = ComplianceReconstructor(
+        coverage_service=coverage_service,
+        manning_service=train_manning_service,
+        shift_schedule=shift_schedule,
+    )
     yield
 
     app.dependency_overrides.pop(get_async_db_session, None)

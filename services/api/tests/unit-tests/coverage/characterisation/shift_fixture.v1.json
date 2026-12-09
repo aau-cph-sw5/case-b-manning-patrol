@@ -1,0 +1,73 @@
+{
+  "version": "1",
+  "description": "Synthetic night shift for the coverage characterisation test. Two stewards, three stations, five patrol areas. Covers the scenarios of the B-025 simulator fixture (a gap over the hourly requirement, two areas observed at once, a connection that drops and returns within seconds) plus the edges of the B-007 rule: visits just below and exactly at the qualifying threshold, overlapping visits by two stewards, a session stop closing open visits, a visit still open at the end, an area never visited, a supervisor correction and events that reach the server late. Never edit this file in place: add shift_fixture.v2.json with its own snapshot.",
+  "date": "2026-11-27",
+  "timezone": "UTC",
+  "shift_start": "00:00:00",
+  "evaluate_until": "03:30:00",
+  "stations": ["STN-A", "STN-B", "STN-C"],
+  "areas": [
+    { "station_id": "STN-A", "area_id": "A-P", "kind": "platform", "beacon": "A-P" },
+    { "station_id": "STN-A", "area_id": "A-C", "kind": "concourse", "beacon": "A-C" },
+    { "station_id": "STN-B", "area_id": "B-P", "kind": "platform", "beacon": "B-P" },
+    { "station_id": "STN-B", "area_id": "B-C", "kind": "concourse", "beacon": "B-C" },
+    { "station_id": "STN-C", "area_id": "C-P", "kind": "platform", "beacon": "C-P" }
+  ],
+  "beacons": {
+    "A-P": "0c0e0000-0000-4000-8000-00000000a001",
+    "A-C": "0c0e0000-0000-4000-8000-00000000a002",
+    "B-P": "0c0e0000-0000-4000-8000-00000000b001",
+    "B-C": "0c0e0000-0000-4000-8000-00000000b002",
+    "C-P": "0c0e0000-0000-4000-8000-00000000c001",
+    "TRAIN-1": "0c0e0000-0000-4000-8000-0000000071a1",
+    "WRONG": "0c0e0000-0000-4000-8000-00000000ffff"
+  },
+  "stewards": {
+    "S1": "0c0e0000-0000-4000-8000-0000000005a1",
+    "S2": "0c0e0000-0000-4000-8000-0000000005a2"
+  },
+  "events": [
+    { "id": "s2-start",           "steward": "S2", "type": "shift_start", "beacon": null,      "at": "00:00:30" },
+    { "id": "s1-start",           "steward": "S1", "type": "shift_start", "beacon": null,      "at": "00:02:00" },
+    { "id": "s1-ap-in",           "steward": "S1", "type": "connect",     "beacon": "A-P",     "at": "00:05:00" },
+    { "id": "s1-ac-in",           "steward": "S1", "type": "connect",     "beacon": "A-C",     "at": "00:05:30" },
+    { "id": "s1-ac-out",          "steward": "S1", "type": "disconnect",  "beacon": "A-C",     "at": "00:09:00" },
+    { "id": "s1-ap-out",          "steward": "S1", "type": "disconnect",  "beacon": "A-P",     "at": "00:10:00" },
+    { "id": "s1-train-in",        "steward": "S1", "type": "connect",     "beacon": "TRAIN-1", "at": "00:12:00" },
+    { "id": "s1-bp-short-in",     "steward": "S1", "type": "connect",     "beacon": "B-P",     "at": "00:15:00" },
+    { "id": "s1-bp-short-out",    "steward": "S1", "type": "disconnect",  "beacon": "B-P",     "at": "00:15:08" },
+    { "id": "s1-bp-in",           "steward": "S1", "type": "connect",     "beacon": "B-P",     "at": "00:20:00" },
+    { "id": "s2-bp-in",           "steward": "S2", "type": "connect",     "beacon": "B-P",     "at": "00:22:00" },
+    { "id": "s1-bp-blip-out",     "steward": "S1", "type": "disconnect",  "beacon": "B-P",     "at": "00:24:00" },
+    { "id": "s1-bp-blip-in",      "steward": "S1", "type": "connect",     "beacon": "B-P",     "at": "00:24:05" },
+    { "id": "s1-bp-out",          "steward": "S1", "type": "disconnect",  "beacon": "B-P",     "at": "00:30:00" },
+    { "id": "s1-train-out",       "steward": "S1", "type": "disconnect",  "beacon": "TRAIN-1", "at": "00:31:00" },
+    { "id": "s2-bp-out",          "steward": "S2", "type": "disconnect",  "beacon": "B-P",     "at": "00:35:00" },
+    { "id": "s1-bc-short-in",     "steward": "S1", "type": "connect",     "beacon": "B-C",     "at": "00:40:00" },
+    { "id": "s1-bc-short-out",    "steward": "S1", "type": "disconnect",  "beacon": "B-C",     "at": "00:40:19" },
+    { "id": "s1-bc-in",           "steward": "S1", "type": "connect",     "beacon": "B-C",     "at": "00:41:00" },
+    { "id": "s1-bc-out",          "steward": "S1", "type": "disconnect",  "beacon": "B-C",     "at": "00:41:20" },
+    { "id": "s1-ap-break-in",     "steward": "S1", "type": "connect",     "beacon": "A-P",     "at": "00:44:00" },
+    { "id": "s1-stop",            "steward": "S1", "type": "shift_stop",  "beacon": null,      "at": "00:45:00" },
+    { "id": "s2-bc-in",           "steward": "S2", "type": "connect",     "beacon": "B-C",     "at": "01:50:00", "received": "02:15:00" },
+    { "id": "s1-restart",         "steward": "S1", "type": "shift_start", "beacon": null,      "at": "02:00:00" },
+    { "id": "s1-ap-back-in",      "steward": "S1", "type": "connect",     "beacon": "A-P",     "at": "02:05:00" },
+    { "id": "s1-wrong-in",        "steward": "S1", "type": "connect",     "beacon": "WRONG",   "at": "02:06:00" },
+    { "id": "s1-wrong-out",       "steward": "S1", "type": "disconnect",  "beacon": "WRONG",   "at": "02:08:00" },
+    { "id": "s1-ap-back-out",     "steward": "S1", "type": "disconnect",  "beacon": "A-P",     "at": "02:10:00" },
+    { "id": "s1-ap-last-in",      "steward": "S1", "type": "connect",     "beacon": "A-P",     "at": "02:20:00" },
+    { "id": "s1-final-stop",      "steward": "S1", "type": "shift_stop",  "beacon": null,      "at": "03:00:00" }
+  ],
+  "adjustments": [
+    { "id": "fix-wrong-in",  "target": "s1-wrong-in",  "type": "connect",    "beacon": "A-C", "at": "02:06:00", "received": "02:30:00" },
+    { "id": "fix-wrong-out", "target": "s1-wrong-out", "type": "disconnect", "beacon": "A-C", "at": "02:08:00", "received": "02:30:00" }
+  ],
+  "known_at": ["02:10:00", "02:20:00", "02:40:00"],
+  "notes": {
+    "A-P": "Visited 00:05-00:10, then a visit 00:44 closed by the session stop at 00:45, then a gap until 02:05 (over the hourly requirement), then 02:20 until the final stop at 03:00.",
+    "A-C": "Observed together with A-P 00:05:30-00:09. The 02:06-02:08 visit was sent with the wrong beacon and is corrected to A-C, a correction the server receives at 02:30.",
+    "B-P": "Seen from TRAIN-1 while passing (two areas at once). 8 s visit below the 10 s platform threshold. S1's connection drops for 5 s at 00:24. S2 overlaps S1 00:22-00:35. Never visited again.",
+    "B-C": "19 s visit below the 20 s concourse threshold, then exactly 20 s. S2 connects at 01:50 and never disconnects, but the phone was offline: the server receives it at 02:15.",
+    "C-P": "Never visited: overdue one hour after the shift start and stays overdue."
+  }
+}

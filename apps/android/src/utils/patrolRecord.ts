@@ -89,11 +89,6 @@ export function pendingDurationSecs(pending: PendingRecord): number {
   return Math.max(0, (pending.endedAt.getTime() - pending.startedAt.getTime()) / 1000);
 }
 
-/** Return the first 8 characters of a beacon id, for pending cards without an area name. */
-export function shortBeaconId(beaconId: string): string {
-  return beaconId.slice(0, 8);
-}
-
 // the server's patrolled flag on a closed record is final and trusted; on an
 // open record it is only true as of the response time, so recompute it live
 // against the area's minimum qualifying duration (patrol-record contract).

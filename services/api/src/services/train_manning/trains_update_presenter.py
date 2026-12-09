@@ -7,6 +7,7 @@ from src.api.v2.schemas.trains import TrainsUpdate, TrainsUpdateTrain
 from src.db.models.train import Train
 from src.db.models.train_line import TrainLine
 from src.domain.train_manning import TrainManningReport
+from src.services.train_manning.manning_percentages import ManningPercentages
 
 
 class TrainsUpdatePresenter:
@@ -30,39 +31,11 @@ class TrainsUpdatePresenter:
         time (0-100) over all trains and over the M1/M2 and M3/M4 line
         groups separately; a group with no running time gets None.
         """
-        total_time = 0
-        total_manning_time = 0
-
-        m1m2_total_time = 0
-        m1m2_total_manning_time = 0
-        m3m4_total_time = 0
-        m3m4_total_manning_time = 0
-
-        for report in train_reports:
-            if report.train.line_ids.intersection({"M1", "M2"}):
-                m1m2_total_time += report.running_time.total_seconds()
-                m1m2_total_manning_time += report.manned_time.total_seconds()
-            if report.train.line_ids.intersection({"M3", "M4"}):
-                m3m4_total_time += report.running_time.total_seconds()
-                m3m4_total_manning_time += report.manned_time.total_seconds()
-            total_time += report.running_time.total_seconds()
-            total_manning_time += report.manned_time.total_seconds()
-
-        total_manning_percent = (
-            total_manning_time / total_time * 100 if total_time > 0 else None
-        )
-        m1m2_manning_percent = (
-            m1m2_total_manning_time / m1m2_total_time * 100
-            if m1m2_total_time > 0
-            else None
-        )
-        m3m4_manning_percent = (
-            m3m4_total_manning_time / m3m4_total_time * 100
-            if m3m4_total_time > 0
-            else None
+        manning_percent, m1m2_manning_percent, m3m4_manning_percent = (
+            ManningPercentages.calculate(train_reports=train_reports)
         )
         return TrainsUpdate(
-            manning_percent=total_manning_percent,
+            manning_percent=manning_percent,
             m1m2_manning_percent=m1m2_manning_percent,
             m3m4_manning_percent=m3m4_manning_percent,
             trains=[TrainsUpdatePresenter._train(report) for report in train_reports],
