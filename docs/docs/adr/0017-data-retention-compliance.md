@@ -1,6 +1,6 @@
 # ADR 0017 Data Retention Compliance
 
-**Status:** Proposed
+**Status:** Approved
 
 **Date:** 09-12-2026
 
