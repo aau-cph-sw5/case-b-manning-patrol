@@ -27,7 +27,7 @@ Drawbacks
 ## Alternatives Considered
 
 **Anonymizing One Table**
-- This would mess with the implementation of hash chaining and break after 5 years without an easy fix.
+- This would impact the implementation of hash chaining and break after 5 years without an easy fix.
 
 **Deleting the Whole Entry**
 - This would remove the ability for Metro Service to pull reports with entries older than 5 years old.
