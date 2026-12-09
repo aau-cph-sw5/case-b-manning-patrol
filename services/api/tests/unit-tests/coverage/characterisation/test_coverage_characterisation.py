@@ -186,24 +186,39 @@ def probe_times() -> list[datetime]:
     concourse (20 s) visit, and around the moment coverage ending there would
     run out. The shift start's own deadline is probed the same way.
     """
-    anchors = {SHIFT_START}
-    for entry in FIXTURE["events"] + FIXTURE["adjustments"]:
-        anchors.add(at(entry["at"]))
-        if "received" in entry:
-            anchors.add(at(entry["received"]))
-
-    moments = set()
-    moment = SHIFT_START
-    while moment <= EVALUATE_UNTIL:
-        moments.add(moment)
-        moment += STEP
-    for anchor in anchors:
-        for offset in AROUND + QUALIFYING:
-            moments.add(anchor + offset)
-        for offset in AROUND:
-            moments.add(anchor + TIME_UNTIL_NEXT_NEEDED_PATROL + offset)
-
+    moments = grid_times()
+    for anchor in anchor_times():
+        moments |= edge_times(anchor)
     return sorted(m for m in moments if SHIFT_START <= m <= EVALUATE_UNTIL)
+
+
+def anchor_times() -> set[datetime]:
+    """Return the shift start and when each event and correction happened.
+
+    Entries with a ``received`` time contribute that moment as well.
+    """
+    entries = FIXTURE["events"] + FIXTURE["adjustments"]
+    happened = {at(entry["at"]) for entry in entries}
+    received = {at(entry["received"]) for entry in entries if "received" in entry}
+    return {SHIFT_START} | happened | received
+
+
+def grid_times() -> set[datetime]:
+    """Return every ``STEP`` from the shift start up to ``EVALUATE_UNTIL``."""
+    steps = int((EVALUATE_UNTIL - SHIFT_START) / STEP)
+    return {SHIFT_START + STEP * index for index in range(steps + 1)}
+
+
+def edge_times(anchor: datetime) -> set[datetime]:
+    """Return the seconds around ``anchor`` where a result could change.
+
+    Around the anchor itself, where a visit starting there would qualify,
+    and where coverage ending there would run out.
+    """
+    deadline = anchor + TIME_UNTIL_NEXT_NEEDED_PATROL
+    near_anchor = {anchor + offset for offset in AROUND + QUALIFYING}
+    near_deadline = {deadline + offset for offset in AROUND}
+    return near_anchor | near_deadline
 
 
 def area_state(report: AreaCoverageReport) -> State:
