@@ -272,15 +272,16 @@ async def record_timeline(
         reports = await service.compute_coverage_reports(session, now, SHIFT_START)
         check_overdue_by(reports, now)
         for key, state in states(reports).items():
-            changes = timeline.setdefault(key, [])
-            previous = (
-                {k: v for k, v in changes[-1].items() if k != "from"}
-                if changes
-                else None
-            )
-            if previous != state:
-                changes.append({"from": label(now), **state})
+            append_if_changed(timeline.setdefault(key, []), now, state)
     return dict(sorted(timeline.items()))
+
+
+def append_if_changed(changes: list[State], now: datetime, state: State) -> None:
+    """Append ``state`` from ``now`` unless it equals the last recorded state."""
+    previous = dict(changes[-1]) if changes else {}
+    previous.pop("from", None)
+    if previous != state:
+        changes.append({"from": label(now), **state})
 
 
 async def record_known_at(
@@ -310,18 +311,21 @@ async def record(service: CoverageService, session: AsyncSession) -> dict[str, A
 
 def differences(expected: dict[str, Any], actual: dict[str, Any]) -> list[str]:
     """Return which parts of the characterisation changed, for the failure."""
-    changed = []
-    for section in ("timeline", "as_known_at"):
-        keys = expected.get(section, {}).keys() | actual.get(section, {}).keys()
-        for key in sorted(keys):
-            if expected.get(section, {}).get(key) != actual[section].get(key):
-                changed.append(f"{section}[{key!r}]")
-    for key in expected.keys() | actual.keys():
-        if key not in ("timeline", "as_known_at") and (
-            expected.get(key) != actual.get(key)
-        ):
-            changed.append(key)
-    return changed
+    sections = ("timeline", "as_known_at")
+    changed = [
+        f"{section}[{key!r}]"
+        for section in sections
+        for key in changed_keys(expected.get(section, {}), actual.get(section, {}))
+    ]
+    other_expected = {k: v for k, v in expected.items() if k not in sections}
+    other_actual = {k: v for k, v in actual.items() if k not in sections}
+    return changed + changed_keys(other_expected, other_actual)
+
+
+def changed_keys(expected: dict[str, Any], actual: dict[str, Any]) -> list[str]:
+    """Return the keys whose values differ, including keys only one side has."""
+    keys = expected.keys() | actual.keys()
+    return [key for key in sorted(keys) if expected.get(key) != actual.get(key)]
 
 
 def write_snapshot(characterisation: dict[str, Any]) -> None:
