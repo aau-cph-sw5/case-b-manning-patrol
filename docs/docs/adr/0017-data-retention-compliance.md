@@ -13,7 +13,7 @@
 Metro Service requests compliant data retention for any personal data that could relate to some person using the application or website. The retention period is 5 years, and after that, all personal data must be provably anonymized. Some non-personal data like date and time are critical to system reports after the 5 years, so we anonymize the data entries instead of deleting them.
 
 ## Decision
-The Database tables with personal data included, like andriod ids, are split by if personal data is included. ADR 0014 explains the hash chain event store, but this is only done for non-personal data, so that the identity tables with personal data can be altered without breaking the chain.
+The Database tables with personal data included, such as android ids, are split by, presence of personal data. ADR 0014 explains the hash chain event store, but this is only implemented with non-personal data, so that the identity tables with personal data can be altered without breaking the chain.
 
 ## Consequences
 
