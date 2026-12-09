@@ -30,6 +30,7 @@ Backend service for the Manning Patrol positioning system.
 - Run `uv run ruff check src/` — lint only.
 - Run `uv run ty check src/` — type check only.
 - Run `uv run ruff format .` — fix formatting before `check` complains.
+- Run `UPDATE_COVERAGE_SNAPSHOT=1 uv run pytest tests/unit-tests/coverage/characterisation` — only after an *intended* change to the coverage computation: rewrites the characterisation snapshot, whose diff you then review. See [the characterisation README](tests/unit-tests/coverage/characterisation/README.md).
 - Run `uv run verify-chain` — checks every hash chain in the database from `DATABASE_URL` and prints, per chain, `OK`, `empty` (no links, nothing verified) or the first broken link and its reason, plus how many events or adjustments have no chain link. Exit codes: 0 if every chain is intact, 1 if a chain is broken or has unlinked entries, 2 if the database could not be read. The app always saves an entry with its link, so unlinked entries mean direct database writes. On a dev database migrated from before the hash chain format changed, run `uv run reset-db` first, or old links are reported as broken.
 
 CI also runs `alembic upgrade head` and `alembic check` against a PostgreSQL

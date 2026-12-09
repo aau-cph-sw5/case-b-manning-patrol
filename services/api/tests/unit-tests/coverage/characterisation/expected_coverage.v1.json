@@ -1,0 +1,835 @@
+{
+  "fixture": "shift_fixture.v1.json",
+  "shift_start": "00:00:00",
+  "evaluated_until": "03:30:00",
+  "probes": 392,
+  "timeline": {
+    "STN-A": [
+      {
+        "from": "00:00:00",
+        "status": "compliant"
+      },
+      {
+        "from": "01:09:01",
+        "status": "overdue"
+      },
+      {
+        "from": "02:06:20",
+        "status": "compliant"
+      },
+      {
+        "from": "03:08:01",
+        "status": "overdue"
+      }
+    ],
+    "STN-A/A-C": [
+      {
+        "from": "00:00:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [],
+        "episodes": []
+      },
+      {
+        "from": "00:05:30",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:05:50",
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": null,
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:09:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": "00:09:00",
+        "overdue_at": "01:09:00",
+        "stewards_now": [],
+        "episodes": []
+      },
+      {
+        "from": "01:09:01",
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "00:09:00",
+        "overdue_at": "01:09:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:09:00",
+            null
+          ]
+        ]
+      },
+      {
+        "from": "02:06:00",
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "00:09:00",
+        "overdue_at": "01:09:00",
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": [
+          [
+            "01:09:00",
+            null
+          ]
+        ]
+      },
+      {
+        "from": "02:06:20",
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": "00:09:00",
+        "overdue_at": null,
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": [
+          [
+            "01:09:00",
+            "02:06:20"
+          ]
+        ]
+      },
+      {
+        "from": "02:08:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": "02:08:00",
+        "overdue_at": "03:08:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:09:00",
+            "02:06:20"
+          ]
+        ]
+      },
+      {
+        "from": "03:08:01",
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "02:08:00",
+        "overdue_at": "03:08:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:09:00",
+            "02:06:20"
+          ],
+          [
+            "03:08:00",
+            null
+          ]
+        ]
+      }
+    ],
+    "STN-A/A-P": [
+      {
+        "from": "00:00:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [],
+        "episodes": []
+      },
+      {
+        "from": "00:05:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:05:10",
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": null,
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:10:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": "00:10:00",
+        "overdue_at": "01:10:00",
+        "stewards_now": [],
+        "episodes": []
+      },
+      {
+        "from": "00:44:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": "00:10:00",
+        "overdue_at": "01:10:00",
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:44:10",
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": "00:10:00",
+        "overdue_at": null,
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:45:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": "00:45:00",
+        "overdue_at": "01:45:00",
+        "stewards_now": [],
+        "episodes": []
+      },
+      {
+        "from": "01:45:01",
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "00:45:00",
+        "overdue_at": "01:45:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:45:00",
+            null
+          ]
+        ]
+      },
+      {
+        "from": "02:05:00",
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "00:45:00",
+        "overdue_at": "01:45:00",
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": [
+          [
+            "01:45:00",
+            null
+          ]
+        ]
+      },
+      {
+        "from": "02:05:10",
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": "00:45:00",
+        "overdue_at": null,
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": [
+          [
+            "01:45:00",
+            "02:05:10"
+          ]
+        ]
+      },
+      {
+        "from": "02:10:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": "02:10:00",
+        "overdue_at": "03:10:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:45:00",
+            "02:05:10"
+          ]
+        ]
+      },
+      {
+        "from": "02:20:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": "02:10:00",
+        "overdue_at": "03:10:00",
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": [
+          [
+            "01:45:00",
+            "02:05:10"
+          ]
+        ]
+      },
+      {
+        "from": "02:20:10",
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": "02:10:00",
+        "overdue_at": null,
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": [
+          [
+            "01:45:00",
+            "02:05:10"
+          ]
+        ]
+      },
+      {
+        "from": "03:00:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": "03:00:00",
+        "overdue_at": "04:00:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:45:00",
+            "02:05:10"
+          ]
+        ]
+      }
+    ],
+    "STN-B": [
+      {
+        "from": "00:00:00",
+        "status": "compliant"
+      },
+      {
+        "from": "01:35:01",
+        "status": "overdue"
+      }
+    ],
+    "STN-B/B-C": [
+      {
+        "from": "00:00:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [],
+        "episodes": []
+      },
+      {
+        "from": "00:40:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:40:19",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [],
+        "episodes": []
+      },
+      {
+        "from": "00:41:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:41:20",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": "00:41:20",
+        "overdue_at": "01:41:20",
+        "stewards_now": [],
+        "episodes": []
+      },
+      {
+        "from": "01:41:21",
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "00:41:20",
+        "overdue_at": "01:41:20",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:41:20",
+            null
+          ]
+        ]
+      },
+      {
+        "from": "01:50:00",
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "00:41:20",
+        "overdue_at": "01:41:20",
+        "stewards_now": [
+          "S2"
+        ],
+        "episodes": [
+          [
+            "01:41:20",
+            null
+          ]
+        ]
+      },
+      {
+        "from": "01:50:20",
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": "00:41:20",
+        "overdue_at": null,
+        "stewards_now": [
+          "S2"
+        ],
+        "episodes": [
+          [
+            "01:41:20",
+            "01:50:20"
+          ]
+        ]
+      }
+    ],
+    "STN-B/B-P": [
+      {
+        "from": "00:00:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [],
+        "episodes": []
+      },
+      {
+        "from": "00:15:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:15:08",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [],
+        "episodes": []
+      },
+      {
+        "from": "00:20:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:20:10",
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": null,
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:22:00",
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": null,
+        "stewards_now": [
+          "S1",
+          "S2"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:24:00",
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": "00:24:00",
+        "overdue_at": null,
+        "stewards_now": [
+          "S2"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:24:05",
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": "00:24:00",
+        "overdue_at": null,
+        "stewards_now": [
+          "S1",
+          "S2"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:30:00",
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": "00:30:00",
+        "overdue_at": null,
+        "stewards_now": [
+          "S2"
+        ],
+        "episodes": []
+      },
+      {
+        "from": "00:35:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": "00:35:00",
+        "overdue_at": "01:35:00",
+        "stewards_now": [],
+        "episodes": []
+      },
+      {
+        "from": "01:35:01",
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "00:35:00",
+        "overdue_at": "01:35:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:35:00",
+            null
+          ]
+        ]
+      }
+    ],
+    "STN-C": [
+      {
+        "from": "00:00:00",
+        "status": "compliant"
+      },
+      {
+        "from": "01:00:01",
+        "status": "overdue"
+      }
+    ],
+    "STN-C/C-P": [
+      {
+        "from": "00:00:00",
+        "covered_now": false,
+        "status": "compliant",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [],
+        "episodes": []
+      },
+      {
+        "from": "01:00:01",
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:00:00",
+            null
+          ]
+        ]
+      }
+    ]
+  },
+  "as_known_at": {
+    "02:10:00": {
+      "STN-A": {
+        "status": "overdue"
+      },
+      "STN-A/A-C": {
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "00:09:00",
+        "overdue_at": "01:09:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:09:00",
+            null
+          ]
+        ]
+      },
+      "STN-A/A-P": {
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "02:10:00",
+        "overdue_at": "03:10:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:45:00",
+            "02:05:10"
+          ],
+          [
+            "03:10:00",
+            null
+          ]
+        ]
+      },
+      "STN-B": {
+        "status": "overdue"
+      },
+      "STN-B/B-C": {
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "00:41:20",
+        "overdue_at": "01:41:20",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:41:20",
+            null
+          ]
+        ]
+      },
+      "STN-B/B-P": {
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "00:35:00",
+        "overdue_at": "01:35:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:35:00",
+            null
+          ]
+        ]
+      },
+      "STN-C": {
+        "status": "overdue"
+      },
+      "STN-C/C-P": {
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:00:00",
+            null
+          ]
+        ]
+      }
+    },
+    "02:20:00": {
+      "STN-A": {
+        "status": "overdue"
+      },
+      "STN-A/A-C": {
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "00:09:00",
+        "overdue_at": "01:09:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:09:00",
+            null
+          ]
+        ]
+      },
+      "STN-A/A-P": {
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": "02:10:00",
+        "overdue_at": null,
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": [
+          [
+            "01:45:00",
+            "02:05:10"
+          ]
+        ]
+      },
+      "STN-B": {
+        "status": "overdue"
+      },
+      "STN-B/B-C": {
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": "00:41:20",
+        "overdue_at": null,
+        "stewards_now": [
+          "S2"
+        ],
+        "episodes": [
+          [
+            "01:41:20",
+            "01:50:20"
+          ]
+        ]
+      },
+      "STN-B/B-P": {
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "00:35:00",
+        "overdue_at": "01:35:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:35:00",
+            null
+          ]
+        ]
+      },
+      "STN-C": {
+        "status": "overdue"
+      },
+      "STN-C/C-P": {
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:00:00",
+            null
+          ]
+        ]
+      }
+    },
+    "02:40:00": {
+      "STN-A": {
+        "status": "overdue"
+      },
+      "STN-A/A-C": {
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "02:08:00",
+        "overdue_at": "03:08:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:09:00",
+            "02:06:20"
+          ],
+          [
+            "03:08:00",
+            null
+          ]
+        ]
+      },
+      "STN-A/A-P": {
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": "02:10:00",
+        "overdue_at": null,
+        "stewards_now": [
+          "S1"
+        ],
+        "episodes": [
+          [
+            "01:45:00",
+            "02:05:10"
+          ]
+        ]
+      },
+      "STN-B": {
+        "status": "overdue"
+      },
+      "STN-B/B-C": {
+        "covered_now": true,
+        "status": "compliant",
+        "last_covered_at": "00:41:20",
+        "overdue_at": null,
+        "stewards_now": [
+          "S2"
+        ],
+        "episodes": [
+          [
+            "01:41:20",
+            "01:50:20"
+          ]
+        ]
+      },
+      "STN-B/B-P": {
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": "00:35:00",
+        "overdue_at": "01:35:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:35:00",
+            null
+          ]
+        ]
+      },
+      "STN-C": {
+        "status": "overdue"
+      },
+      "STN-C/C-P": {
+        "covered_now": false,
+        "status": "overdue",
+        "last_covered_at": null,
+        "overdue_at": "01:00:00",
+        "stewards_now": [],
+        "episodes": [
+          [
+            "01:00:00",
+            null
+          ]
+        ]
+      }
+    }
+  }
+}
