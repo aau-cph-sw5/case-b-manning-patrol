@@ -9,11 +9,14 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from src.db.models import Event, PatrolArea, Station
+from src.api.v2.schemas.adjustment import CorrectedFact
+from src.db.models import Adjustment, Event, PatrolArea, Station
 from src.domain.coverage import CoverageStatus, StationCoverageReport
 from src.domain.event import EventType
 from src.domain.patrol_area import AreaKind
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
+from src.services.shared.shift_schedule import ShiftSchedule
 from src.services.station_coverage.coverage_service import CoverageService
 from src.services.station_coverage.coverage_window import (
     MIN_QUALIFYING_DURATIONS,
@@ -59,7 +62,7 @@ def service() -> CoverageService:
         time_until_next_needed_patrol=WINDOW,
         min_qualifying_durations=MIN_QUALIFYING_DURATIONS,
     )
-    return CoverageService(IntervalBuilder(), rule)
+    return CoverageService(IntervalBuilder(), rule, EventLog(ShiftSchedule.from_file()))
 
 
 def area(beacon_id: UUID, station_id: str | None, area_id: str, kind: AreaKind):
@@ -90,6 +93,24 @@ def event(event_type: EventType, beacon_id: UUID, at: datetime) -> Event:
         server_timestamp=at,
         source="test",
     )
+
+
+async def add_correction(
+    session: AsyncSession, target_event_id: UUID, fact: CorrectedFact
+) -> None:
+    """Store an adjustment replacing the target event with ``fact``."""
+    session.add(
+        Adjustment(
+            adjustment_id=uuid4(),
+            target_event_id=target_event_id,
+            server_timestamp=fact.occurred_at,
+            source="test",
+            corrected_fact_type=fact.fact_type,
+            corrected_beacon_id=fact.beacon_id,
+            corrected_occured_at=fact.occurred_at,
+        )
+    )
+    await session.commit()
 
 
 def station(reports: list[StationCoverageReport], station_id: str):
@@ -204,3 +225,26 @@ async def test_same_data_and_now_give_equal_reports(service, session):
     second = await service.compute_coverage_reports(session, NOW)
 
     assert first == second
+
+
+async def test_visit_corrected_to_an_area_beacon_covers_that_area(service, session):
+    started_at = NOW - timedelta(minutes=10)
+    ended_at = NOW - timedelta(minutes=9)
+    for event_type, at in (
+        (EventType.CONNECT_EVENT, started_at),
+        (EventType.DISCONNECT_EVENT, ended_at),
+    ):
+        wrong_beacon = event(event_type, UNKNOWN_BEACON, at)
+        event_id = wrong_beacon.event_id
+        session.add(wrong_beacon)
+        await session.commit()
+        fact = CorrectedFact(
+            fact_type=event_type, beacon_id=A_PLATFORM_BEACON, occurred_at=at
+        )
+        await add_correction(session, event_id, fact)
+
+    reports = await service.compute_coverage_reports(session, NOW)
+
+    a_platform = area_report(reports, STATION_A, "A-P")
+    assert a_platform.last_covered_at == ended_at
+    assert a_platform.coverage_status == CoverageStatus.COMPLIANT

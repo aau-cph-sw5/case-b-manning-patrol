@@ -23,11 +23,11 @@ dependencies = [
     "alembic>=1.20.0",
     "tzdata>=2026.5",
     "apscheduler>=3.11.3",
+    "slowapi>=0.1.10",
 ]
 
 [project.scripts]
 dev = "src.main:dev"
-positioning-simulator = "src.api.v1.routers.positioning_simulator:app"
 lint = "src.scripts.lint:main"
 check = "src.scripts.check:main"
 reset-db = "src.scripts.reset_db:main"

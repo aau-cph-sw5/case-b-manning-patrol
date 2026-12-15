@@ -20,6 +20,7 @@ from src.db.models import (
     StewardShiftIdentity,
 )
 from src.db.models.adjustment import Adjustment
+from src.db.models.adjustment_author import AdjustmentAuthor
 from src.db.models.event import Event
 from src.db.models.integrity_chain_link import ChainName, IntegrityChainLink
 from src.db.repository import adjustment, event, overdue_log, patrol_area, station
@@ -356,6 +357,53 @@ async def test_get_adjustments_known_at_leaves_out_later_adjustments(session):
     result = await adjustment.get_adjustments(session, known_at=TIMESTAMP)
 
     assert [a.adjustment_id for a in result] == [recorded.adjustment_id]
+
+
+@pytest.mark.asyncio
+async def test_get_adjustment_android_ids_returns_the_steward_device(session):
+    about_steward, anonymized, without_author = uuid4(), uuid4(), uuid4()
+    for adjustment_id in (about_steward, anonymized, without_author):
+        await adjustment.insert_adjustment(
+            session,
+            make_adjustment(adjustment_id=adjustment_id, target_event_id=None),
+            make_chain_link(),
+        )
+    session.add(
+        AdjustmentAuthor(
+            adjustment_id=about_steward,
+            android_id=STEWARD_ANDROID_ID,
+            reason="reason",
+            author="supervisor",
+            server_timestamp=TIMESTAMP,
+        )
+    )
+    session.add(
+        AdjustmentAuthor(
+            adjustment_id=anonymized,
+            android_id=None,
+            reason=None,
+            author=None,
+            server_timestamp=TIMESTAMP,
+            anonymized_at=TIMESTAMP,
+        )
+    )
+    await session.commit()
+
+    result = await adjustment.get_adjustment_android_ids(
+        session,
+        [
+            about_steward,
+            anonymized,
+            without_author,
+        ],
+    )
+
+    assert result == {about_steward: STEWARD_ANDROID_ID}
+
+
+@pytest.mark.asyncio
+async def test_get_adjustment_android_ids_with_no_ids_is_empty(session):
+    assert await adjustment.get_adjustment_android_ids(session, []) == {}
 
 
 @pytest.mark.asyncio

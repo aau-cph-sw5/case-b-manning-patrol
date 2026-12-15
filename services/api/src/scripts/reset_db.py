@@ -21,7 +21,7 @@ def main():
     asyncio.run(drop_tables())
     upgrade_db()
     print("Database reset: all tables dropped and migrations re-applied.")
-    print("Start the server to re-ingest stations from the data file.")
+    print("Start the server to re-ingest reference data from the data files.")
 
 
 if __name__ == "__main__":

@@ -50,8 +50,8 @@ group encodes the area:
 |---|---|
 | `0001`–`002a` | Platform of station 1–42 |
 | `0081`–`00aa` | Concourse of station 1–42 (station number + `0x80`) |
-| `0101`–`0122` | Trains `train-1` … `train-34` (M1 / M2, `trains.v1.json`, see below) |
-| `0201`–`0227` | Trains `train-35` … `train-73` (M3 / M4, `trains.v1.json`, see below) |
+| `0101`–`0106` | Trains `train-1` … `train-6` (M1 / M2, `trains.v1.json`, see below) |
+| `0201`–`0206` | Trains `train-35` … `train-40` (M3 / M4, `trains.v1.json`, see below) |
 
 ## How the file satisfies the acceptance criteria
 
@@ -81,14 +81,39 @@ train loses its lines.
 
 | Group | Trains | Slugs | ID / beacon suffix |
 |---|---|---|---|
-| M1 / M2 | 34 | `train-1` … `train-34` | `0101` … `0122` |
-| M3 / M4 | 39 | `train-35` … `train-73` | `0201` … `0227` |
+| M1 / M2 | 6 | `train-1` … `train-6` | `0101` … `0106` |
+| M3 / M4 | 6 | `train-35` … `train-40` | `0201` … `0206` |
 
 Beacons use the station base `660e8400-e29b-41d4-a716-44665544` and IDs the
 base `770e8400-e29b-41d4-a716-44665544`, with the same suffix. The fleet size
 is an estimate, not a Metro figure. Every train counts toward the manned-time
 denominator for the whole shift; whether a train is "in service" is left to a
 separate ADR.
+
+# Android device dataset
+
+`androids.v1.json` lists the registered steward phones. `load_androids`
+(`src/db/ingest.py`) loads it into the `android_device` table on every start,
+as the last step of `load_reference_data`. The event producer looks every
+incoming `android_id` up in this table and rejects unknown devices with 404,
+so the file is also what makes a mock client work against a dev server.
+
+| Field | Meaning |
+|---|---|
+| `android_id` | Stable device identifier, sent as `android_id` in event requests. |
+| `label` | Human-readable name, e.g. when picking a mock device. |
+
+Steward phones use the base `880e8400-e29b-41d4-a716-44665544` with suffix
+`0001`–`0008` (`android-1` … `android-8`). The Android app's development mock
+(`MOCK_ANDROID_ID` in `apps/android/src/fixtures/mockBeacons.ts`,
+`660e8400-e29b-41d4-a716-446655440000`) is registered as `mock-app`, so the
+unmodified mock app can send events to a dev server. The fixture replay also
+sends each mock train's events as that train's own steward: base
+`990e8400-e29b-41d4-a716-44665544` with suffix `0001`–`000c`
+(`mock-steward-1` … `mock-steward-12`, one per train in `trains.v1.json`,
+mirrored by `MOCK_STEWARD_IDS` in the app), so the dashboard train card fills up
+without any single device being on several trains at once. Device IDs never
+collide with beacon or train IDs; `test_load_android.py` checks this.
 
 # Shift schedule
 

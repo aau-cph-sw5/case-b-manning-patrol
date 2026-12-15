@@ -7,8 +7,10 @@ from fastapi import Depends
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from src.db.main import engine
+from src.services.beacon.beacon_service import BeaconService
 from src.services.config.config_service import ConfigService
 from src.services.event_store.event_producer import EventProducer
+from src.services.steward.steward_service import StewardService
 
 
 async def get_async_db_session() -> AsyncGenerator[AsyncSession]:
@@ -37,3 +39,19 @@ def get_config_service(session: AsyncDbSessionDep) -> ConfigService:
 
 
 ConfigServiceDep = Annotated[ConfigService, Depends(get_config_service)]
+
+
+def get_beacon_service(session: AsyncDbSessionDep) -> BeaconService:
+    """Return the beacon service bound to the request's database session."""
+    return BeaconService(session)
+
+
+BeaconServiceDep = Annotated[BeaconService, Depends(get_beacon_service)]
+
+
+def get_steward_service(session: AsyncDbSessionDep) -> StewardService:
+    """Return the steward service bound to the request's database session."""
+    return StewardService(session)
+
+
+StewardServiceDep = Annotated[StewardService, Depends(get_steward_service)]

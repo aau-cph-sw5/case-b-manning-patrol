@@ -10,9 +10,12 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from src.db.models import Event, Line, Train, TrainLine
+from src.api.v2.schemas.adjustment import CorrectedFact
+from src.db.models import Adjustment, Event, Line, Train, TrainLine
 from src.domain.event import EventType
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
+from src.services.shared.shift_schedule import ShiftSchedule
 from src.services.train_manning.train_manning_evaluator import TrainManningEvaluator
 from src.services.train_manning.train_manning_service import TrainManningService
 
@@ -44,7 +47,11 @@ async def session() -> AsyncGenerator[AsyncSession]:
 
 
 def make_service() -> TrainManningService:
-    return TrainManningService(IntervalBuilder(), TrainManningEvaluator())
+    return TrainManningService(
+        IntervalBuilder(),
+        TrainManningEvaluator(),
+        EventLog(ShiftSchedule.from_file()),
+    )
 
 
 async def add_event(
@@ -52,16 +59,36 @@ async def add_event(
     event_type: EventType,
     beacon_id: UUID,
     timestamp: datetime,
-) -> None:
+) -> UUID:
+    event_id = uuid4()
     session.add(
         Event(
-            event_id=uuid4(),
+            event_id=event_id,
             event_type=event_type,
             steward_ref=STEWARD,
             beacon_id=beacon_id,
             device_timestamp=timestamp,
             server_timestamp=timestamp,
             source="test",
+        )
+    )
+    await session.commit()
+    return event_id
+
+
+async def add_correction(
+    session: AsyncSession, target_event_id: UUID, fact: CorrectedFact
+) -> None:
+    """Store an adjustment replacing the target event with ``fact``."""
+    session.add(
+        Adjustment(
+            adjustment_id=uuid4(),
+            target_event_id=target_event_id,
+            server_timestamp=fact.occurred_at,
+            source="test",
+            corrected_fact_type=fact.fact_type,
+            corrected_beacon_id=fact.beacon_id,
+            corrected_occured_at=fact.occurred_at,
         )
     )
     await session.commit()
@@ -107,4 +134,44 @@ async def test_disconnect_makes_the_train_unmanned(session):
 
     assert reports[0].manned_now is False
     assert reports[0].current_steward_ids == frozenset()
+    assert reports[0].manned_time == T1 - T0
+
+
+async def test_corrected_disconnect_time_changes_the_manned_time(session):
+    await add_event(session, EventType.CONNECT_EVENT, BEACON_ID, T0)
+    early_disconnect = await add_event(
+        session, EventType.DISCONNECT_EVENT, BEACON_ID, T0 + timedelta(minutes=5)
+    )
+    await add_correction(
+        session,
+        early_disconnect,
+        CorrectedFact(
+            fact_type=EventType.DISCONNECT_EVENT, beacon_id=BEACON_ID, occurred_at=T1
+        ),
+    )
+
+    reports = await make_service().compute_manning_reports(
+        session, now=T2, shift_start_time=T0
+    )
+
+    assert reports[0].manned_time == T1 - T0
+
+
+async def test_connect_corrected_to_the_train_beacon_mans_the_train(session):
+    wrong_beacon = await add_event(
+        session, EventType.CONNECT_EVENT, OTHER_BEACON_ID, T0
+    )
+    await add_correction(
+        session,
+        wrong_beacon,
+        CorrectedFact(
+            fact_type=EventType.CONNECT_EVENT, beacon_id=BEACON_ID, occurred_at=T0
+        ),
+    )
+
+    reports = await make_service().compute_manning_reports(
+        session, now=T1, shift_start_time=T0
+    )
+
+    assert reports[0].manned_now is True
     assert reports[0].manned_time == T1 - T0

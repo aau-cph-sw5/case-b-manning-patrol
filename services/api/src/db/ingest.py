@@ -1,4 +1,4 @@
-"""Load station and train reference data into the database."""
+"""Load station, train and Android device reference data into the database."""
 
 import json
 from pathlib import Path
@@ -7,11 +7,20 @@ from uuid import UUID
 from sqlmodel import delete
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from src.db.models import Line, PatrolArea, Station, StationLine, Train, TrainLine
+from src.db.models import (
+    AndroidDevice,
+    Line,
+    PatrolArea,
+    Station,
+    StationLine,
+    Train,
+    TrainLine,
+)
 from src.domain.patrol_area import AreaKind
 
 STATIONS_FILE = Path(__file__).parent.parent / "data" / "stations.v1.json"
 TRAINS_FILE = Path(__file__).parent.parent / "data" / "trains.v1.json"
+ANDROIDS_FILE = Path(__file__).parent.parent / "data" / "androids.v1.json"
 
 
 async def load_stations(session: AsyncSession, path: Path = STATIONS_FILE) -> None:
@@ -88,13 +97,37 @@ async def load_trains(session: AsyncSession, path: Path = TRAINS_FILE) -> None:
     await session.commit()
 
 
+async def load_androids(session: AsyncSession, path: Path = ANDROIDS_FILE) -> None:
+    """Replace all registered Android devices with the contents of ``path``.
+
+    Existing rows are deleted first, so the file is the single source of
+    truth. The event producer validates incoming ``android_id`` values
+    against this table. Commits when done.
+    """
+    data = json.loads(path.read_text(encoding="utf-8"))
+
+    await session.exec(delete(AndroidDevice))
+
+    for device in data["androids"]:
+        session.add(
+            AndroidDevice(
+                android_id=UUID(device["android_id"]),
+                label=device["label"],
+            )
+        )
+
+    await session.commit()
+
+
 async def load_reference_data(session: AsyncSession) -> None:
-    """Replace stations and trains with the contents of the default data files.
+    """Replace stations, trains and Android devices with the default data files.
 
     Stations are loaded first: ``load_stations`` replaces the lines that trains
     point to and clears the train-line links, which ``load_trains`` restores.
-    Use this instead of calling either loader on its own. Commits after each
+    Android devices are independent of both, so ``load_androids`` runs last.
+    Use this instead of calling the loaders on their own. Commits after each
     file.
     """
     await load_stations(session)
     await load_trains(session)
+    await load_androids(session)

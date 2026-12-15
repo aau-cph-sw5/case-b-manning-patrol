@@ -13,7 +13,11 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Station, { StationListHeader } from "@/components/Station";
 import { SessionSlider } from "@/components/SessionSlider";
 import TopNavBar from "@/components/TopNavBar";
-import { MOCK_ANDROID_ID, MOCK_BEACON_IDS } from "@/fixtures/mockBeacons";
+import {
+  MOCK_ANDROID_ID,
+  MOCK_BEACON_IDS,
+  MOCK_TRAIN_BEACON_IDS,
+} from "@/fixtures/mockBeacons";
 import { useBeaconScanner } from "@/hooks/useBeaconScanner";
 import { useNow } from "@/hooks/useNow";
 import { usePatrolSession } from "@/hooks/usePatrolSession";
@@ -46,7 +50,7 @@ function formatClock(timestamp: number): string {
  * countdowns and the urgency order stay current between stream events.
  */
 export default function Index() {
-  const scannerMode = process.env.EXPO_PUBLIC_BEACON_MODE ?? "random";
+  const scannerMode = process.env.EXPO_PUBLIC_BEACON_MODE ?? "fixture";
   const scanner = useMemo(
     () =>
       scannerMode === "fixture"
@@ -57,13 +61,15 @@ export default function Index() {
           )
         : createMockBeaconScanner({
             android_id: MOCK_ANDROID_ID,
-            beacon_ids: MOCK_BEACON_IDS,
+            // Station beacons patrol the stations; train beacons man the
+            // trains, so the web dashboard's train card moves too.
+            beacon_ids: [...MOCK_BEACON_IDS, ...MOCK_TRAIN_BEACON_IDS],
           }),
     [scannerMode],
   );
   const { state: patrolSession, start, stop } = usePatrolSession();
   const { start: startScan, stop: stopScan } = useBeaconScanner(scanner);
-  const { stations, lastUpdatedAt } = useStationUpdates();
+  const { stations, lastUpdatedAt, atRiskThresholdMinutes } = useStationUpdates();
   const now = useNow();
 
   const [lineGroup, setLineGroup] = useState<LineGroup>(LINE_GROUPS[0]);
@@ -102,7 +108,12 @@ export default function Index() {
               : `Sidst opdateret ${formatClock(lastUpdatedAt)}`}
           </Text>
           {round.map((station) => (
-            <Station key={station.stationId} station={station} now={now} />
+            <Station
+              key={station.stationId}
+              station={station}
+              now={now}
+              atRiskThresholdMinutes={atRiskThresholdMinutes}
+            />
           ))}
       </View>
       </ScrollView>

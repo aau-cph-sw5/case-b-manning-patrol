@@ -1,0 +1,31 @@
+/* ManningPieChart.css */
+.manning-pie {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.manning-pie-title {
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.manning-pie-status {
+    margin: 0.5rem 0 0;
+    font-size: 0.85rem;
+    color: #666;
+}
+
+.manning-pie-status.ok {
+    color: #1b7a3d;
+}
+
+.manning-pie-status.low {
+    color: #b3261e;
+}
+
+.manning-pie-pct {
+    font-weight: 700;
+    font-size: 1.15em;
+}

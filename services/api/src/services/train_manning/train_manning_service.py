@@ -1,3 +1,5 @@
+"""Compute train manning from the event log."""
+
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -5,10 +7,9 @@ from uuid import UUID
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from src.db.models.train_line import TrainLine
-from src.db.repository.event import get_events
 from src.db.repository.train import get_train_lines, get_trains
 from src.domain.train_manning import TrainManningReport, TrainReference
-from src.services.shared.event_record_mapper import EventRecordMapper
+from src.services.shared.event_log import EventLog
 from src.services.shared.interval_builder import IntervalBuilder
 from src.services.shared.interval_processor import IntervalProcessor
 from src.services.train_manning.train_manning_evaluator import TrainManningEvaluator
@@ -16,8 +17,11 @@ from src.services.train_manning.train_manning_evaluator import TrainManningEvalu
 
 @dataclass
 class TrainManningService:
+    """Build a manning report for every train from steward visits to its beacon."""
+
     _interval_builder: IntervalBuilder
     _evaluator: TrainManningEvaluator
+    _event_log: EventLog
 
     async def compute_manning_reports(
         self,
@@ -32,16 +36,17 @@ class TrainManningService:
         intervals are clipped to ``[shift_start_time, now]`` and running time
         is counted from it. When ``None``, running time starts at ``now``.
 
-        ``known_at`` limits the calculation to events the backend had
-        received by then (by ``server_timestamp``), so manning can be
-        reproduced as it was known at that moment. When ``None``, every
-        stored event is used, including ones that arrived late.
+        Events are loaded with supervisor adjustments applied (see
+        ``EventLog.load``). ``known_at`` limits the calculation to events and
+        adjustments the backend had recorded by then (by
+        ``server_timestamp``), so manning can be reproduced as it was known
+        at that moment. When ``None``, everything stored is used, including
+        late arrivals.
         """
-        events = await get_events(session, known_at=known_at)
+        records = await self._event_log.load(session, known_at=known_at)
         trains = await get_trains(session)
         train_lines = await get_train_lines(session)
 
-        records = [EventRecordMapper.to_record(event) for event in events]
         intervals = self._interval_builder.build(records)
         if shift_start_time is not None:
             intervals = IntervalProcessor.within_shift(intervals, shift_start_time, now)

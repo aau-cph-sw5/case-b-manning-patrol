@@ -1,9 +1,12 @@
+/** Display live station patrol and train staffing status for the selected lines. */
 import { useEffect, useMemo, useState } from 'react'
 import { BsEmojiFrown } from 'react-icons/bs'
 import StationCard from './StationCard.tsx'
 import TrainCard from './TrainCard.tsx'
 import LineGroupFilter from './LineGroupFilter.tsx'
-import { LINE_GROUPS, stationServesLineGroup, type LineGroup } from '../utils/lineGroup.ts'
+import ButtonToSummary from './ButtonToSummary.tsx'
+import ButtonToComplianceReport from './ButtonToComplianceReport.tsx'
+import { stationServesLineGroup, type LineGroupSelection } from '../utils/lineGroup.ts'
 import {
   formatRemaining,
   remainingMinutes,
@@ -23,19 +26,28 @@ import { formatTimestamp } from '../utils/FormatTimestamp.tsx'
 
 import './Dashboard.css'
 
-/** How often the at-risk episode count is refetched, in milliseconds. */
 const AT_RISK_COUNT_POLL_MS = 30_000
 
-function Dashboard() {
+/**
+ * Render live compliance for the selected lines.
+ *
+ * Update as station and train snapshots arrive and poll the at-risk episode
+ * count every 30 seconds. The subscriptions and polling stop on unmount.
+ * Show the historical report control to Operations Administrators.
+ */
+export default function Dashboard() {
   const now = useNow()
   const [riskTime, setRiskTimeState] = useState<number>(RiskTime)
-  const [lineGroup, setLineGroup] = useState<LineGroup>(LINE_GROUPS[0])
+  const [selection, setSelection] = useState<LineGroupSelection>('ALL')
   const { dashboard, isLoading, error, lastUpdated } = useDashboardStream()
   const stations = useMemo(
     () => (dashboard ? toViewStations(dashboard) : []),
     [dashboard],
   )
-  const { trainsUpdate } = useTrainStream()
+  const { trainsUpdate, error: trainsError } = useTrainStream()
+  // either stream failing means the backend is unreachable; the last known
+  // state (localStorage or last event) keeps rendering meanwhile
+  const offline = error !== null || trainsError !== null
 
   useEffect(() => {
     if (!import.meta.env.DEV) return
@@ -78,7 +90,7 @@ function Dashboard() {
   }
 
   const attention = stations
-    .filter((station) => stationServesLineGroup(station, lineGroup))
+    .filter((station) => stationServesLineGroup(station, selection))
     .flatMap((station) =>
       station.levels.map((level) => ({
         code: `${station.stationId}_${level.label}`,
@@ -88,12 +100,12 @@ function Dashboard() {
     .filter((item) => item.minutes <= riskTime)
     .sort((a, b) => a.minutes - b.minutes)
 
-  // the warn pill is about overdue stations only (not at-risk within the threshold)
   const overdueCount = attention.filter((item) => item.minutes <= 0).length
 
   const visibleStations = stations.filter((station) =>
-    stationServesLineGroup(station, lineGroup),
+    stationServesLineGroup(station, selection),
   )
+  const showAll = selection === 'ALL'
 
   return (
     <div className="dashboard-page">
@@ -103,17 +115,28 @@ function Dashboard() {
           <span className="last-updated">Sidst opdateret: {formatTimestamp(lastUpdated)}</span>
         </div>
         <div className="topbar-right">
-          <LineGroupFilter selected={lineGroup} onSelect={setLineGroup} />
+          <ButtonToComplianceReport />
+          <ButtonToSummary />
+          <LineGroupFilter selected={selection} onSelect={setSelection} />
         </div>
       </header>
 
       <div className="legend-row">
-        <div className="nav-pill at-risk-total" role="status">
-          I risiko denne vagt ({atRiskEpisodes ?? '-'})
-        </div>
         {overdueCount > 0 && (
           <div className="nav-pill warn" role="status">
             <BsEmojiFrown className="smiley-icon" /> Overskredet stationer ({overdueCount})
+          </div>
+        )}
+        <div className="nav-pill at-risk-total" role="status">
+          I risiko denne vagt ({atRiskEpisodes ?? '-'})
+        </div>
+        {offline && (
+          <div className="nav-pill offline" role="status">
+            {error
+              ? dashboard
+                ? 'Ingen forbindelse — viser seneste data'
+                : 'Ingen forbindelse til serveren'
+              : 'Ingen forbindelse til bemandingsdata'}
           </div>
         )}
         <Legend riskTime={riskTime} onRiskTimeChange={handleRiskTimeChange} />
@@ -121,7 +144,7 @@ function Dashboard() {
 
       <main className="dash">
         <div className="side-col">
-          <TrainCard update={trainsUpdate} lineGroup={lineGroup} />
+          <TrainCard update={trainsUpdate} selection={selection} error={trainsError} />
           <aside className="card attention">
             <h2>Kræver handling ({attention.length})</h2>
             <ul className="attention-list">
@@ -141,11 +164,11 @@ function Dashboard() {
           </aside>
         </div>
 
-        <section className="station-grid">
+        <section className={showAll ? 'station-grid all' : 'station-grid'}>
           {stations.length === 0 && (
             <p className="dashboard-empty">
               {error
-                ? `Kunne ikke hente data: ${error.message}`
+                ? 'Kunne ikke hente data — ingen forbindelse til serveren'
                 : isLoading
                   ? 'Henter data…'
                   : 'Ingen stationer'}
@@ -159,5 +182,3 @@ function Dashboard() {
     </div>
   )
 }
-
-export default Dashboard

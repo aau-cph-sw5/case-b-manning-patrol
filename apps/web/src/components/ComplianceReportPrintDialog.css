@@ -1,0 +1,43 @@
+.compliance-report-print-dialog {
+  width: min(28rem, calc(100% - 2rem));
+  box-sizing: border-box;
+  padding: 24px;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+}
+
+.compliance-report-print-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.compliance-report-print-dialog h2 {
+  margin: 0 0 16px;
+}
+
+.compliance-report-print-dialog fieldset {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.compliance-report-print-dialog legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.compliance-report-print-dialog label,
+.compliance-report-print-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.compliance-report-print-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}

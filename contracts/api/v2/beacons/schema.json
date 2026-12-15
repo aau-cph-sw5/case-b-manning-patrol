@@ -1,0 +1,74 @@
+{
+	"openapi": "3.0.0",
+	"info": {
+		"title": "Beacons API",
+		"description": "Backend API contract for the beacon registry. The web dashboard uses it to pick the beacon_id an adjustment event is about, by human-facing name instead of raw UUID.",
+		"version": "2.13.0"
+	},
+	"servers": [
+		{
+			"url": "http://localhost:8000",
+			"description": "Local development"
+		}
+	],
+	"paths": {
+		"/api/v2/beacons": {
+			"get": {
+				"summary": "List beacons with human-facing labels",
+				"description": "Returns every beacon with its label: station name and area kind for station beacons, train slug for train beacons. Requires the `adjustment_event_send` permission: 401 without a bearer token, 403 without the permission.",
+				"responses": {
+					"200": {
+						"description": "The beacons",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BeaconList"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Missing or malformed bearer token"
+					},
+					"403": {
+						"description": "Authenticated role lacks the `adjustment_event_send` permission"
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"BeaconList": {
+				"type": "object",
+				"properties": {
+					"beacons": {
+						"type": "array",
+						"description": "Every beacon: station beacons first, sorted alphabetically by station name (then area kind), then train beacons sorted by slug.",
+						"items": {
+							"$ref": "#/components/schemas/Beacon"
+						}
+					}
+				},
+				"required": ["beacons"]
+			},
+			"Beacon": {
+				"type": "object",
+				"properties": {
+					"beacon_id": {
+						"type": "string",
+						"format": "uuid",
+						"description": "The beacon identifier; the value to send as beacon_id in connect/disconnect events and adjustments.",
+						"example": "660e8400-e29b-41d4-a716-446655440001"
+					},
+					"label": {
+						"type": "string",
+						"description": "Human-facing name: station name and area kind for a station beacon, train slug for a train beacon.",
+						"examples": ["Vestamager (platform)", "train-1"]
+					}
+				},
+				"required": ["beacon_id", "label"]
+			}
+		}
+	}
+}

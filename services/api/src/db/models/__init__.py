@@ -1,5 +1,6 @@
 from .adjustment import Adjustment, AdjustmentBase
 from .adjustment_author import AdjustmentAuthor
+from .android_device import AndroidDevice
 from .at_risk_log import AtRiskLogEntry
 from .config import Config
 from .event import Event
@@ -18,6 +19,7 @@ __all__ = [
     "Adjustment",
     "AdjustmentAuthor",
     "AdjustmentBase",
+    "AndroidDevice",
     "AtRiskLogEntry",
     "ChainName",
     "Config",

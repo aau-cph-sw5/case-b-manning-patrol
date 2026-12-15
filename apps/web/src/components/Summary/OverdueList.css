@@ -1,0 +1,35 @@
+/* Styles for the overdue station list on the summary page. */
+
+.overdue-list-card {
+  flex: none;
+  margin: 0 32px 24px;
+}
+
+.overdue-list-card h2 {
+  margin: 0 0 12px;
+  color: #08060d;
+}
+
+.overdue-list-card p {
+  margin: 0;
+  color: #5f6368;
+}
+
+.overdue-list-card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* As many columns as fit, so the list fills the empty space below the charts */
+  column-width: 240px;
+  column-gap: 32px;
+}
+
+.overdue-list-card li {
+  break-inside: avoid;
+  padding: 6px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.overdue-list-card li:last-child {
+  border-bottom: none;
+}

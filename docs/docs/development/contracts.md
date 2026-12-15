@@ -21,9 +21,11 @@ contracts/
     │       └── schema.json
     └── v2/                          # Current versions
         ├── CHANGELOG.md
-        ├── positioning-interface/   # Dashboard SSE stream
+        ├── positioning-interface/   # Dashboard + trains SSE streams
         ├── positioning-ingestion/   # Patrol session + connection events
         ├── positioning-adjustment/  # Manual adjustments (draft)
+        ├── patrol-record/           # Patrol record status
+        ├── report/                  # Compliance report
         └── health/                  # Health check endpoints
 ```
 
@@ -69,10 +71,12 @@ documenting changes for that version.
 | Contract | Version | Description | Status |
 |----------|---------|-------------|--------|
 | Positioning Interface | v1 | Observation events (simulator) | Legacy |
-| Positioning Interface | v2 | Dashboard SSE stream | Current |
+| Positioning Interface | v2 | Dashboard + trains SSE streams | Current |
 | Positioning Ingestion | v1 | Connection events from Android | Legacy |
 | Positioning Ingestion | v2 | Patrol session + connection events | Current |
 | Positioning Adjustment | v2 | Manual adjustments | Draft |
+| Patrol Record | v2 | Patrol record status | Current |
+| Report | v2 | Compliance report | Current |
 | Health | v2 | Health check endpoints | Current |
 
 ## Related ADRs
